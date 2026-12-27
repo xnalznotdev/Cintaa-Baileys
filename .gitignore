@@ -10,7 +10,6 @@ browser-token.json
 decoded-ws.json
 # typedoc output for any package
 packages/*/docs/api/
-lib
 messages*.json
 node_modules
 output.csv
