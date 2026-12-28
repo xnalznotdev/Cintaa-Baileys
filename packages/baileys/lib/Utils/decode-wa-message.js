@@ -3,11 +3,11 @@ import { isSignalError } from 'libsignal';
 import { proto } from 'protococktail';
 import { areJidsSameUser, getBinaryNodeChild, isHostedLidUser, isHostedPnUser, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidNormalizedUser
 //	transferDevice
- } from '../WABinary/index.js';
-import { isBotJid } from './bot-message.js';
-import { unpadRandomMax16 } from './generics.js';
-import { hasGroupStatusWrapper, isGroupStatusStanza } from './group-status.js';
-import { RetryReason } from './message-retry-manager.js';
+ } from '../WABinary';
+import { isBotJid } from './bot-message';
+import { unpadRandomMax16 } from './generics';
+import { hasGroupStatusWrapper, isGroupStatusStanza } from './group-status';
+import { RetryReason } from './message-retry-manager';
 /**
  * Finds the JID that a sender's session is stored under: the LID, if it is known.
  *

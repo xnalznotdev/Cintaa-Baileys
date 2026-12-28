@@ -1,4 +1,4 @@
-import { deriveSecrets } from './legacy-crypto.js';
+import { deriveSecrets } from './legacy-crypto';
 export class SenderMessageKey {
     constructor(iteration, seed) {
         const derivative = deriveSecrets(seed, Buffer.alloc(32), Buffer.from('WhisperGroup'));

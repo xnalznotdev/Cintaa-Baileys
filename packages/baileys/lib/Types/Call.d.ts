@@ -1,4 +1,4 @@
-import type { BinaryNode } from '../WABinary/index.js';
+import type { BinaryNode } from '../WABinary';
 /**
  * What happened to a call. A call starts with `'offer'` and ends with `'accept'`, `'reject'`, `'timeout'` or
  * `'terminate'`. The rest are steps in between.

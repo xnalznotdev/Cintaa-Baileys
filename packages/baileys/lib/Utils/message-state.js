@@ -1,7 +1,7 @@
 import { proto } from '../../WAProto/index.js';
-import { isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
-import { toNumber } from './generics.js';
-import { normalizeMessageContent } from './messages.js';
+import { isJidGroup, jidNormalizedUser } from '../WABinary';
+import { toNumber } from './generics';
+import { normalizeMessageContent } from './messages';
 function parentUpdate(message, me, parent, senderTimestampMs, previous) {
     const { key } = message;
     const remoteJid = jidNormalizedUser(key.remoteJid ?? undefined);

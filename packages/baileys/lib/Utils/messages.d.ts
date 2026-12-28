@@ -1,8 +1,8 @@
 import { proto } from 'protococktail';
 import { type Transform } from 'stream';
-import type { AnyMediaMessageContent, AnyMessageContent, ForwardInfo, MessageContentGenerationOptions, MessageGenerationOptions, MessageGenerationOptionsFromContent, MessageUserReceipt, PollAddOptionMessage, StickerReaction, WAMessage, WAMessageContent, WAMessageKey } from '../Types/index.js';
-import type { ILogger } from './logger.js';
-import { type MediaDownloadOptions } from './messages-media.js';
+import type { AnyMediaMessageContent, AnyMessageContent, ForwardInfo, MessageContentGenerationOptions, MessageGenerationOptions, MessageGenerationOptionsFromContent, MessageUserReceipt, PollAddOptionMessage, StickerReaction, WAMessage, WAMessageContent, WAMessageKey } from '../Types';
+import type { ILogger } from './logger';
+import { type MediaDownloadOptions } from './messages-media';
 type ExtractByKey<T, K extends PropertyKey> = T extends Record<K, any> ? T : never;
 /**
  * Uses a regex to test whether the string contains a URL, and returns the URL if it does.
@@ -18,7 +18,7 @@ export declare const extractUrlFromText: (text: string) => string | undefined;
  * @param logger - gets a warning when it fails
  * @returns the preview, or `undefined` if there is no link or it failed
  */
-export declare const generateLinkPreviewIfRequired: (text: string, getUrlInfo: MessageGenerationOptions["getUrlInfo"], logger: MessageGenerationOptions["logger"]) => Promise<import("../index.js").WAUrlInfo | undefined>;
+export declare const generateLinkPreviewIfRequired: (text: string, getUrlInfo: MessageGenerationOptions["getUrlInfo"], logger: MessageGenerationOptions["logger"]) => Promise<import("..").WAUrlInfo | undefined>;
 /**
  * Encrypts and uploads an image, video, audio, sticker or file.
  *

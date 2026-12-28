@@ -1,4 +1,4 @@
-import type { AuthenticationState } from '../Types/index.js';
+import type { AuthenticationState } from '../Types';
 /**
  * Error thrown by {@link useMultiFileAuthState} when a JSON file on disk is
  * present but cannot be parsed — usually the result of a torn write from a

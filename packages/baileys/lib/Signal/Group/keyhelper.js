@@ -1,5 +1,5 @@
 import * as nodeCrypto from 'crypto';
-import { generateKeyPair } from './legacy-crypto.js';
+import { generateKeyPair } from './legacy-crypto';
 export function generateSenderKey() {
     return nodeCrypto.randomBytes(32);
 }

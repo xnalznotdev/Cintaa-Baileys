@@ -1,4 +1,4 @@
-import type { WABrowserDescription } from '../Types/index.js';
+import type { WABrowserDescription } from '../Types';
 /** WhatsApp's number for each app that can be linked, used in QR codes and pairing codes. */
 export declare enum CompanionWebClientType {
     /** Not known. */

@@ -1,4 +1,4 @@
-import { assertNodeErrorFree } from '../../WABinary/index.js';
+import { assertNodeErrorFree } from '../../WABinary';
 /** Asks WhatsApp for users' default timer for new chats. Add it with `withDisappearingModeProtocol()`. */
 export class USyncDisappearingModeProtocol {
     constructor() {

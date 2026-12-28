@@ -1,4 +1,4 @@
-import type { ILogger } from './logger.js';
+import type { ILogger } from './logger';
 /**
  * Computes the streaming sidecar for encrypted video and audio uploads.
  * Each 10-byte entry is HMAC-SHA256 over a 64 KiB slice of (iv || ciphertext || mac)

@@ -1,4 +1,4 @@
-import type { PossiblyExtendedCacheStore } from '../Types/index.js';
+import type { PossiblyExtendedCacheStore } from '../Types';
 /** Shared counter for a sweep pass so caches only yield once per batch instead of per entry. */
 export type SweepBudget = {
     remaining: number;

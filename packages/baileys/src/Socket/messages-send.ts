@@ -1463,6 +1463,59 @@ export const makeMessagesSocket = (
 			commentContent?: proto.IMessage
 		}
 	) => {
+		// cintaa-baileys carousel auto-normalizer
+		if (message && typeof message === "object") {
+			const m: any = message;
+			const extInner = m.viewOnceMessageV2Extension?.message || m.viewOnceMessageV2?.message;
+			if (extInner?.interactiveMessage || extInner?.carouselMessage) {
+				m.viewOnceMessage = { message: extInner };
+				delete m.viewOnceMessageV2Extension;
+				delete m.viewOnceMessageV2;
+			}
+
+			const inner = m.viewOnceMessage?.message || m;
+			const interactive = inner?.interactiveMessage;
+			if (interactive?.carouselMessage) {
+				if (!interactive.carouselMessage.messageVersion) {
+					interactive.carouselMessage.messageVersion = 1;
+				}
+				if (Array.isArray(interactive.carouselMessage.cards)) {
+					for (const c of interactive.carouselMessage.cards) {
+						if (c?.nativeFlowMessage && !c.nativeFlowMessage.messageVersion) {
+							c.nativeFlowMessage.messageVersion = 1;
+						}
+					}
+				}
+			}
+			if (interactive?.nativeFlowMessage && !interactive.nativeFlowMessage.messageVersion) {
+				interactive.nativeFlowMessage.messageVersion = 1;
+			}
+
+			if (interactive || inner?.buttonsMessage || inner?.listMessage) {
+				const opts: any = options || {};
+				const nodes = Array.isArray(opts.additionalNodes) ? opts.additionalNodes : [];
+				const hasBiz = nodes.some((n: any) => n?.tag === "biz");
+				if (!hasBiz) {
+					opts.additionalNodes = [
+						...nodes,
+						{
+							tag: "biz",
+							attrs: {},
+							content: [
+								{
+									tag: "interactive",
+									attrs: { type: "native_flow", v: "1" },
+									content: [
+										{ tag: "native_flow", attrs: { name: "mixed", v: "9" } }
+									]
+								}
+							]
+						}
+					];
+				}
+			}
+		}
+
 
 		
 		// Auto-convert buttonsMessage to interactiveMessage (cintaa-baileys)

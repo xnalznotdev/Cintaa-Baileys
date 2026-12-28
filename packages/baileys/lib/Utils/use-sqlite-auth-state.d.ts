@@ -1,5 +1,5 @@
 import type BetterSqlite3Module from 'better-sqlite3';
-import type { AuthenticationState } from '../Types/index.js';
+import type { AuthenticationState } from '../Types';
 /** A live `better-sqlite3` database handle (the instance type, not the constructor). */
 type BetterSqliteDatabase = BetterSqlite3Module.Database;
 /** The constructor exposed by `better-sqlite3`'s `export =` default. */

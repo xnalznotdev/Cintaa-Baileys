@@ -1,10 +1,10 @@
 import { Boom } from '@hapi/boom';
-import { QueryIds, XWAPaths } from '../Types/index.js';
-import { generateMessageIDV2 } from '../Utils/generics.js';
-import { generateProfilePicture } from '../Utils/messages-media.js';
-import { getBinaryNodeChild, S_WHATSAPP_NET } from '../WABinary/index.js';
-import { makeGroupsSocket } from './groups.js';
-import { executeWMexQuery as genericExecuteWMexQuery } from './mex.js';
+import { QueryIds, XWAPaths } from '../Types';
+import { generateMessageIDV2 } from '../Utils/generics';
+import { generateProfilePicture } from '../Utils/messages-media';
+import { getBinaryNodeChild, S_WHATSAPP_NET } from '../WABinary';
+import { makeGroupsSocket } from './groups';
+import { executeWMexQuery as genericExecuteWMexQuery } from './mex';
 /** Reads the top-level metadata fields out of the nested objects WhatsApp replies with (WAWebMexNewsletterParseUtils) */
 const parseNewsletterFields = ({ id, thread_metadata: thread, viewer_metadata: viewer }) => {
     // muting a channel is the MUTE_ADMIN_ACTIVITY setting; older replies have a `mute` field instead

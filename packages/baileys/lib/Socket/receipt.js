@@ -1,7 +1,7 @@
 import { proto } from '../../WAProto/index.js';
-import { getStatusFromReceiptType } from '../Utils/generics.js';
-import { getBinaryNodeChildren, jidDecode, jidNormalizedUser } from '../WABinary/index.js';
-import { isLidJid, isPnJid } from './groups.js';
+import { getStatusFromReceiptType } from '../Utils/generics';
+import { getBinaryNodeChildren, jidDecode, jidNormalizedUser } from '../WABinary';
+import { isLidJid, isPnJid } from './groups';
 export function receiptTimestampField(status) {
     switch (status) {
         case proto.WebMessageInfo.Status.DELIVERY_ACK:

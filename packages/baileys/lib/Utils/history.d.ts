@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import type { Chat, Contact, LIDMapping, WAMessage } from '../Types/index.js';
+import type { Chat, Contact, LIDMapping, WAMessage } from '../Types';
 import type { ILogger } from './logger.js';
 /** Largest part of the history that is unpacked, so a small file cannot fill the memory. Real parts are far smaller. */
 export declare const HISTORY_MAX_INFLATED_BYTES: number;

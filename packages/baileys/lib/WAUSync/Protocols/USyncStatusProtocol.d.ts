@@ -1,5 +1,5 @@
-import type { USyncQueryProtocol } from '../../Types/USync.js';
-import { type BinaryNode } from '../../WABinary/index.js';
+import type { USyncQueryProtocol } from '../../Types/USync';
+import { type BinaryNode } from '../../WABinary';
 /** A user's About text. */
 export type StatusData = {
     /** The text. `''` or `null` if there is none or they hide it from you. */

@@ -1,8 +1,8 @@
 import type { proto } from 'protococktail';
-import type { AccountDisclosure } from '../AccountNotice.js';
-import type { PrivacyExceptions, WAPrivacyCallValue, WAPrivacyExceptionCategory, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Chat.js';
-import type { WAMediaUpload } from '../Message.js';
-import type { UsernameAvailability, UsernameInfo } from '../Username.js';
+import type { AccountDisclosure } from '../AccountNotice';
+import type { PrivacyExceptions, WAPrivacyCallValue, WAPrivacyExceptionCategory, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Chat';
+import type { WAMediaUpload } from '../Message';
+import type { UsernameAvailability, UsernameInfo } from '../Username';
 /**
  * Your own profile, username and privacy settings.
  *

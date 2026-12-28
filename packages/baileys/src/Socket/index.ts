@@ -487,6 +487,179 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 		const media = Buffer.isBuffer(source) ? source : { url: String(source) };
 		return (sock as any).sendMessage(jid, { sticker: media, ...options }, { quoted });
 	};
+	// cintaa-baileys v2.0.0 core
+	(sock as any).sendCarousel = async (
+		jid: string,
+		input: any = {},
+		options: any = {}
+	) => {
+		const { prepareWAMessageMedia, generateWAMessageFromContent } = await import("../Utils/messages.js");
+		const { title = "", text = "", footer = "", cards = [] } = input;
+		const builtCards: any[] = [];
+
+		for (const card of cards) {
+			let header: any = {
+				title: card?.title || "",
+				hasMediaAttachment: false
+			};
+
+			const mediaSrc = card?.image || card?.video;
+			if (mediaSrc) {
+				const mediaObj = Buffer.isBuffer(mediaSrc)
+					? mediaSrc
+					: typeof mediaSrc === "string"
+						? { url: mediaSrc }
+						: mediaSrc;
+				const prepared = await prepareWAMessageMedia(
+					card?.image ? { image: mediaObj } : { video: mediaObj },
+					{ upload: (sock as any).waUploadToServer }
+				);
+				header = {
+					title: card?.title || "",
+					hasMediaAttachment: true,
+					...prepared
+				};
+			}
+
+			const nativeBtns = (card?.buttons || []).map((b: any) => {
+				if (b?.name && b?.buttonParamsJson) return b;
+				if (b?.url) {
+					return {
+						name: "cta_url",
+						buttonParamsJson: JSON.stringify({
+							display_text: b.text || b.displayText || "Buka Link",
+							url: b.url,
+							merchant_url: b.url
+						})
+					};
+				}
+				if (b?.copyCode) {
+					return {
+						name: "cta_copy",
+						buttonParamsJson: JSON.stringify({
+							display_text: b.text || b.displayText || "Salin",
+							copy_code: String(b.copyCode)
+						})
+					};
+				}
+				return {
+					name: "quick_reply",
+					buttonParamsJson: JSON.stringify({
+						display_text: b?.text || b?.displayText || "Pilih",
+						id: b?.id || b?.buttonId || ""
+					})
+				};
+			});
+
+			builtCards.push({
+				header,
+				body: { text: card?.text || card?.body || "" },
+				footer: { text: card?.footer || "" },
+				nativeFlowMessage: {
+					buttons: nativeBtns,
+					messageVersion: 1
+				}
+			});
+		}
+
+		const msgContent = {
+			viewOnceMessage: {
+				message: {
+					messageContextInfo: {
+						deviceListMetadata: {},
+						deviceListMetadataVersion: 2
+					},
+					interactiveMessage: {
+						header: { title, hasMediaAttachment: false },
+						body: { text },
+						footer: { text: footer },
+						carouselMessage: {
+							cards: builtCards,
+							messageVersion: 1
+						}
+					}
+				}
+			}
+		};
+
+		const waMsg = generateWAMessageFromContent(jid, msgContent, {
+			userJid: (sock as any).user?.id,
+			quoted: options?.quoted
+		});
+
+		return (sock as any).relayMessage(jid, waMsg.message, {
+			messageId: waMsg.key.id,
+			additionalNodes: [
+				{
+					tag: "biz",
+					attrs: {},
+					content: [
+						{
+							tag: "interactive",
+							attrs: { type: "native_flow", v: "1" },
+							content: [
+								{
+									tag: "native_flow",
+									attrs: { name: "mixed", v: "9" }
+								}
+							]
+						}
+					]
+				}
+			],
+			...options
+		});
+	};
+
+	(sock as any).sendStickerAudio = async (
+		jid: string,
+		stickerSource: any,
+		audioSource: any,
+		quoted: any = undefined,
+		options: any = {}
+	) => {
+		const stickerMedia = Buffer.isBuffer(stickerSource) ? stickerSource : { url: String(stickerSource) };
+		const stickerMsg = await (sock as any).sendMessage(jid, { sticker: stickerMedia, ...options }, { quoted });
+		if (audioSource) {
+			const audioMedia = Buffer.isBuffer(audioSource) ? audioSource : { url: String(audioSource) };
+			await (sock as any).sendMessage(jid, { audio: audioMedia, mimetype: "audio/mpeg", ptt: options?.ptt ?? true }, { quoted: stickerMsg });
+		}
+		return stickerMsg;
+	};
+
+	(sock as any).sendAlbum = async (
+		jid: string,
+		medias: any[] = [],
+		options: any = {}
+	) => {
+		const { generateWAMessageFromContent, prepareWAMessageMedia } = await import("../Utils/messages.js");
+		const imageCount = medias.filter((m: any) => m?.image).length;
+		const videoCount = medias.filter((m: any) => m?.video).length;
+		const album = generateWAMessageFromContent(jid, {
+			albumMessage: {
+				expectedImageCount: imageCount,
+				expectedVideoCount: videoCount
+			}
+		}, { userJid: (sock as any).user?.id, quoted: options?.quoted });
+		await (sock as any).relayMessage(jid, album.message, { messageId: album.key.id });
+		for (const item of medias) {
+			const isImg = !!item?.image;
+			const src = item?.image || item?.video;
+			const mediaObj = Buffer.isBuffer(src) ? src : typeof src === "string" ? { url: src } : src;
+			const prepared = await prepareWAMessageMedia(isImg ? { image: mediaObj } : { video: mediaObj }, { upload: (sock as any).waUploadToServer });
+			const child = generateWAMessageFromContent(jid, {
+				...prepared,
+				messageContextInfo: {
+					messageAssociation: {
+						associationType: 1,
+						parentMessageKey: album.key
+					}
+				}
+			}, { userJid: (sock as any).user?.id });
+			await (sock as any).relayMessage(jid, child.message, { messageId: child.key.id });
+		}
+		return album;
+	};
 	return Object.defineProperties(sock, {
 		user: {
 			get: () => creds.me,

@@ -15,17 +15,17 @@ export class LTHashMismatchError extends Error {
         this.version = version;
     }
 }
-import { LabelAssociationType } from '../Types/LabelAssociation.js';
-import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/index.js';
-import { chatJid, emitAssignmentUpdate, parseAssignment } from './chat-assignment.js';
-import { aesDecrypt, aesEncrypt, hmacSign } from './crypto.js';
-import { toNumber } from './generics.js';
-import { decodeSyncActionData, encodeSyncActionData, GROUP_HISTORY_TOGGLE_ACTION, GroupHistoryToggleMode } from './group-history-toggle.js';
-import { LT_HASH_ANTI_TAMPERING } from './lt-hash.js';
-import { downloadContentFromMessage } from './messages-media.js';
-import { normalizeStatusAudienceSetting } from './status-audience.js';
-import { emitSyncActionResults, processContactAction } from './sync-action-utils.js';
-import { normalizeStatusPoster } from './user-jid.js';
+import { LabelAssociationType } from '../Types/LabelAssociation';
+import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary';
+import { chatJid, emitAssignmentUpdate, parseAssignment } from './chat-assignment';
+import { aesDecrypt, aesEncrypt, hmacSign } from './crypto';
+import { toNumber } from './generics';
+import { decodeSyncActionData, encodeSyncActionData, GROUP_HISTORY_TOGGLE_ACTION, GroupHistoryToggleMode } from './group-history-toggle';
+import { LT_HASH_ANTI_TAMPERING } from './lt-hash';
+import { downloadContentFromMessage } from './messages-media';
+import { normalizeStatusAudienceSetting } from './status-audience';
+import { emitSyncActionResults, processContactAction } from './sync-action-utils';
+import { normalizeStatusPoster } from './user-jid';
 const mutationKeys = (keydata) => {
     const keys = expandAppStateKeys(keydata);
     try {

@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import { type BinaryNode, META_AI_BOT_JID } from '../WABinary/index.js';
+import { type BinaryNode, META_AI_BOT_JID } from '../WABinary';
 export { META_AI_BOT_JID };
 export declare const META_AI_PERSONA_ID = "867051314767696$760019659443059";
 /**

@@ -2,10 +2,10 @@ import { Boom } from '@hapi/boom';
 import { Mutex } from 'async-mutex';
 import { NoiseSession } from 'baileys-core';
 import { proto } from 'protococktail';
-import { WA_CERT_DETAILS } from '../Defaults/index.js';
-import { decodeBinaryNode } from '../WABinary/index.js';
-import { Curve } from './crypto.js';
-import { asBytes, FrameCodec, NodeNoiseTransport, shouldUseNodeNoiseTransport } from './noise-transport.js';
+import { WA_CERT_DETAILS } from '../Defaults';
+import { decodeBinaryNode } from '../WABinary';
+import { Curve } from './crypto';
+import { asBytes, FrameCodec, NodeNoiseTransport, shouldUseNodeNoiseTransport } from './noise-transport';
 const IV_LENGTH = 12;
 /**
  * Kept for people who used it in tests.

@@ -2,8 +2,8 @@ import { Mutex } from 'async-mutex';
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { proto } from 'protococktail';
-import { initAuthCreds } from './auth-utils.js';
-import { BufferJSON } from './generics.js';
+import { initAuthCreds } from './auth-utils';
+import { BufferJSON } from './generics';
 /**
  * Error thrown by {@link useMultiFileAuthState} when a JSON file on disk is
  * present but cannot be parsed — usually the result of a torn write from a

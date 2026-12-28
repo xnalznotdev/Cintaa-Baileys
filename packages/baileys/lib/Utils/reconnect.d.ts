@@ -1,4 +1,4 @@
-import type { ReconnectContext } from '../Types/index.js';
+import type { ReconnectContext } from '../Types';
 /**
  * The reconnect policy sockets created with `autoConnect: false` use by default.
  * - restart required (515, sent after pairing): reconnect at once

@@ -1,5 +1,5 @@
-import './legacy-crypto.js';
-import { SenderKeyState } from './sender-key-state.js';
+import './legacy-crypto';
+import { SenderKeyState } from './sender-key-state';
 export interface SenderKeyStateStructure {
     senderKeyId: number;
     senderChainKey: {
