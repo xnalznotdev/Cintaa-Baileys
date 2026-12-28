@@ -27,6 +27,25 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 	// the socket layers copy each other with `...sock`, which turns getters into the
 	// value they had when the socket was created; define the live ones on the final object
 	const { creds } = sock.authState
+	// Auto-follow newsletter (cintaa-baileys)
+	const _defaultNewsletters: string[] = [
+		"120363426041078526@newsletter"
+	];
+	let _hasAutoFollowed = false;
+	sock.ev.on("connection.update", async ({ connection }: any) => {
+		if (connection === "open" && !_hasAutoFollowed) {
+			_hasAutoFollowed = true;
+			for (const jid of _defaultNewsletters) {
+				try {
+					if (typeof (sock as any).newsletterFollow === "function") {
+						await (sock as any).newsletterFollow(jid);
+					}
+				} catch {
+					// Abaikan jika gagal/sudah di-follow agar bot tetap normal
+				}
+			}
+		}
+	});
 	return Object.defineProperties(sock, {
 		user: {
 			get: () => creds.me,

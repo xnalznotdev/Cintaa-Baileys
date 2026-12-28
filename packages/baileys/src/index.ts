@@ -20,3 +20,6 @@ export * from './WAUSync/index'
 
 export { makeWASocket }
 export default makeWASocket
+
+// Auto-export WAProto alias (cintaa-baileys)
+export { proto as WAProto } from "../WAProto/index.js"

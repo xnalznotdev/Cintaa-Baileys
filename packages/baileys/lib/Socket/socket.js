@@ -1,0 +1,1951 @@
+import { Boom } from '@hapi/boom';
+import { randomBytes } from 'crypto';
+import { proto } from 'protococktail';
+import { URL } from 'url';
+import { DEF_CALLBACK_PREFIX, DEF_TAG_PREFIX, INITIAL_PREKEY_COUNT, MIN_PREKEY_COUNT, NOISE_WA_HEADER, OFFLINE_BATCH_DEBOUNCE_MS, OFFLINE_BATCH_SIZE, PROCESSABLE_HISTORY_TYPES, TimeMs, UPLOAD_TIMEOUT } from '../Defaults/index.js';
+import { QueryIds, ReachoutTimelockEnforcementType } from '../Types/index.js';
+import { DisconnectReason, XWAPaths } from '../Types/index.js';
+import { addTransactionCapability, aesEncryptCTR, bindWaitForConnectionUpdate, buildPairingQRData, bytesToCrockford, configureSuccessfulPairing, Curve, DEF_MEDIA_HOST, defaultReconnectPolicy, derivePairingCodeKey, generateLoginNode, generateMdTagPrefix, generateRegistrationNode, getCodeFromWSError, getErrorCodeFromStreamError, getNextPreKeysNode, getPairingCodePlatform, getPreKeys, makeEventBuffer, makeNoiseHandler, promiseTimeout, signedKeyPair, unixTimestampSeconds, xmppSignedPreKey } from '../Utils/index.js';
+import { LiveMap } from '../Utils/live-map.js';
+import { parseLoginFailure } from '../Utils/login-failure.js';
+import { makeMutex } from '../Utils/make-mutex.js';
+import { makePreKeyDigestCheck, reserveRepairPreKeyIds } from '../Utils/prekey-digest.js';
+import { assertNodeErrorFree, binaryNodeToString, encodeBinaryNode, getAllBinaryNodeChildren, getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
+import { BinaryInfo } from '../WAM/BinaryInfo.js';
+import { USyncQuery, USyncUser } from '../WAUSync/index.js';
+import { WebSocketClient } from './Client/index.js';
+import { executeWMexQuery } from './mex.js';
+import { hasPausedSince, watchPauses } from './pause-watch.js';
+/** How long the server may send nothing at all after a pause, in seconds in which the process runs */
+const SILENT_SECONDS_AFTER_PAUSE = 10;
+/** How long the login's own request for the media servers may take. Uploads join it, so it must end even without an answer. */
+const LOGIN_MEDIA_CONN_TIMEOUT_MS = 10000;
+/**
+ * Connects to WA servers and performs:
+ * - simple queries (no retry mechanism, wait for connection establishment)
+ * - listen to messages and emit events
+ * - query phone connection
+ */
+export const makeSocket = (config) => {
+    const { waWebSocketUrl, connectTimeoutMs, logger, keepAliveIntervalMs, browser, auth: authState, printQRInTerminal, defaultQueryTimeoutMs, transactionOpts, qrTimeout, makeSignalRepository } = config;
+    const publicWAMBuffer = new BinaryInfo();
+    let serverTimeOffsetMs = 0;
+    const uqTagId = generateMdTagPrefix();
+    const generateMessageTag = () => `${uqTagId}${epoch++}`;
+    if (printQRInTerminal) {
+        logger.warn({}, '⚠️ The printQRInTerminal option has been deprecated. You will no longer receive QR codes in the terminal automatically. Please listen to the connection.update event yourself and handle the QR your way. You can remove this message by removing this opttion. This message will be removed in a future version.');
+    }
+    if (browser[1].toLocaleLowerCase().includes('android')) {
+        logger.warn('⚠️ Using the Android browser is experimental and may lead to unexpected behavior. Use at your own risk.');
+    }
+    const syncDisabled = PROCESSABLE_HISTORY_TYPES.map(syncType => config.shouldSyncHistoryMessage({ syncType })).filter(x => x === false)
+        .length === PROCESSABLE_HISTORY_TYPES.length;
+    if (syncDisabled) {
+        logger.warn('⚠️ DANGER: DISABLING ALL SYNC BY shouldSyncHistoryMsg PREVENTS BAILEYS FROM ACCESSING INITIAL LID MAPPINGS, LEADING TO INSTABILIY AND SESSION ERRORS');
+    }
+    const url = new URL(waWebSocketUrl);
+    if (config.mobile || url.protocol === 'tcp:') {
+        throw new Boom('Mobile API is not supported anymore', { statusCode: DisconnectReason.loggedOut });
+    }
+    // Only the default endpoint should inherit account routing data. Leave custom URLs untouched.
+    const route = authState?.creds?.routingInfo;
+    if (url.href === 'wss://web.whatsapp.com/ws/chat' && Buffer.isBuffer(route) && route.length) {
+        url.searchParams.set('ED', route.toString('base64url'));
+    }
+    /**
+     * `true` (the default): connect now, and destroy the socket when the connection ends.
+     * `false`: the socket owns its connection; see `connect()`, `disconnect()`, `destroy()`.
+     */
+    const autoConnect = config.autoConnect !== false;
+    const reconnectPolicy = config.reconnect === false
+        ? undefined
+        : typeof config.reconnect === 'function'
+            ? config.reconnect
+            : defaultReconnectPolicy;
+    if (autoConnect && config.reconnect !== undefined) {
+        logger.warn('the reconnect option only applies to sockets created with autoConnect: false; ignoring it');
+    }
+    const makeConnectionNoise = () => {
+        /** ephemeral key pair used to encrypt/decrypt communication. Unique for each connection */
+        const keyPair = Curve.generateKeyPair();
+        /** WA noise protocol wrapper */
+        const handler = makeNoiseHandler({
+            keyPair,
+            NOISE_HEADER: NOISE_WA_HEADER,
+            logger,
+            routingInfo: authState?.creds?.routingInfo,
+            certificateRoot: config.noiseCertificateRoot
+        });
+        return { keyPair, handler };
+    };
+    let { keyPair: ephemeralKeyPair, handler: noise } = makeConnectionNoise();
+    const ws = new WebSocketClient(url, config);
+    /** send a raw buffer */
+    const sendRawMessage = (data) => {
+        if (!ws.isOpen) {
+            return Promise.reject(new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+        }
+        let bytes;
+        try {
+            bytes = noise.encodeFrame(data);
+        }
+        catch (err) {
+            return Promise.reject(err);
+        }
+        // keeps the caller's stack for a timeout; it is only formatted when read
+        const origin = new Error();
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            let timer;
+            const finish = (err) => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                if (timer !== undefined) {
+                    clearTimeout(timer);
+                }
+                if (err) {
+                    reject(err);
+                }
+                else {
+                    resolve();
+                }
+            };
+            if (connectTimeoutMs) {
+                timer = setTimeout(() => {
+                    finish(new Boom('Timed Out', {
+                        statusCode: DisconnectReason.timedOut,
+                        data: {
+                            stack: origin.stack
+                        }
+                    }));
+                }, connectTimeoutMs);
+            }
+            try {
+                ws.send(bytes, finish);
+            }
+            catch (err) {
+                finish(err);
+            }
+        });
+    };
+    /** send a binary node */
+    const sendNode = (frame) => {
+        if (logger.level === 'trace') {
+            logger.trace({ xml: binaryNodeToString(frame), msg: 'xml send' });
+        }
+        const buff = encodeBinaryNode(frame);
+        return sendRawMessage(buff);
+    };
+    /**
+     * Tracks the message tags currently awaiting a server response. Used to
+     * detect — and warn about — duplicate stanzas the server stutter-sends for
+     * the same tag. A tag is freed in `waitForMessage`'s finally block.
+     */
+    const inFlightQueryTags = new LiveMap();
+    /** callbacks to abort in-flight waiters (`waitForMessage`, `waitForSocketOpen`, `awaitNextMessage`) when a connection ends */
+    const pendingWaiterAborts = new LiveMap();
+    const abortPendingWaiters = (error) => {
+        for (const abort of [...pendingWaiterAborts.keys()]) {
+            abort(error);
+        }
+    };
+    /**
+     * Wait for a message with a certain tag to be received.
+     *
+     * Throws a typed `QueryTimeoutError` on timeout, so callers can't mistake it for an empty answer.
+     */
+    const waitForMessageInternal = async (msgId, timeoutMs = defaultQueryTimeoutMs, signal) => {
+        // a socket with `autoConnect: false` can still connect, so a wait may start before that
+        if (destroying) {
+            throw new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
+        }
+        if (signal?.aborted) {
+            throw new Boom('Query Cancelled', { statusCode: DisconnectReason.connectionClosed });
+        }
+        if (inFlightQueryTags.has(msgId)) {
+            // Should not happen under normal use — `query` auto-generates ids
+            // — but a caller that hand-rolls a tag could collide. The
+            // previous behavior just logged a warning and registered the
+            // second listener anyway, meaning the original waiter could see
+            // its response stolen by the second registration's stanza
+            // handler (or vice versa). Throw instead so the second caller
+            // learns immediately and can choose a different tag; callers
+            // can branch on `err.output.statusCode === 409`.
+            throw new Boom('duplicate in-flight query tag', {
+                statusCode: 409,
+                data: { msgId }
+            });
+        }
+        inFlightQueryTags.set(msgId, true);
+        let onRecv;
+        let onErr;
+        let onAbort;
+        let resolvedOnce = false;
+        /** set when the connection ended; a lost connection has the same status code as a timeout */
+        let connectionError;
+        try {
+            const result = await promiseTimeout(timeoutMs, (resolve, reject) => {
+                onRecv = data => {
+                    if (resolvedOnce) {
+                        // Server emitted a second stanza for the same tag.
+                        // Surface it so operators can investigate; the first
+                        // response has already been delivered to the caller.
+                        logger?.warn?.({ msgId }, 'duplicate response for in-flight query tag (later response dropped)');
+                        return;
+                    }
+                    resolvedOnce = true;
+                    resolve(data);
+                };
+                onErr = err => {
+                    connectionError ?? (connectionError = err ||
+                        new Boom('Connection Closed', {
+                            statusCode: DisconnectReason.connectionClosed
+                        }));
+                    reject(connectionError);
+                };
+                onAbort = () => {
+                    reject(new Boom('Query Cancelled', { statusCode: DisconnectReason.connectionClosed }));
+                };
+                pendingWaiterAborts.set(onErr, true);
+                signal?.addEventListener('abort', onAbort, { once: true });
+                ws.on(`TAG:${msgId}`, onRecv);
+                ws.on('close', onErr);
+                ws.on('error', onErr);
+            });
+            return result;
+        }
+        catch (error) {
+            if (error !== connectionError &&
+                error instanceof Boom &&
+                error.output?.statusCode === DisconnectReason.timedOut) {
+                logger?.warn?.({ msgId }, 'timed out waiting for message');
+                throw new Boom(`Timed out waiting for response to query ${msgId}`, {
+                    statusCode: DisconnectReason.timedOut,
+                    data: { msgId, timeoutMs }
+                });
+            }
+            throw error;
+        }
+        finally {
+            inFlightQueryTags.delete(msgId);
+            if (onRecv)
+                ws.off(`TAG:${msgId}`, onRecv);
+            if (onErr) {
+                pendingWaiterAborts.delete(onErr);
+                ws.off('close', onErr);
+                ws.off('error', onErr);
+            }
+            if (onAbort) {
+                signal?.removeEventListener('abort', onAbort);
+            }
+        }
+    };
+    const waitForMessage = (msgId, timeoutMs = defaultQueryTimeoutMs) => waitForMessageInternal(msgId, timeoutMs);
+    /** send a query, and wait for its response. auto-generates message ID if not provided */
+    const query = async (node, timeoutMs) => {
+        if (!node.attrs.id) {
+            node.attrs.id = generateMessageTag();
+        }
+        const msgId = node.attrs.id;
+        const controller = new AbortController();
+        const wait = waitForMessageInternal(msgId, timeoutMs, controller.signal);
+        // Attach a handler so a rejection while sendNode is still pending is never unhandled
+        wait.catch(() => { });
+        let result;
+        try {
+            ;
+            [result] = await Promise.all([wait, sendNode(node)]);
+        }
+        catch (err) {
+            controller.abort();
+            // the id is free again only once the waiter has cleaned up
+            await wait.catch(() => { });
+            throw err;
+        }
+        if (result && 'tag' in result) {
+            assertNodeErrorFree(result);
+        }
+        return result;
+    };
+    // --- media_conn machinery ---
+    //
+    // `mediaHost` is the per-socket CDN hostname WhatsApp returned in the
+    // most recent `media_conn` IQ. Lives on the BASE socket so every
+    // layer above (chats.ts app-state sync, messages-send.ts uploads,
+    // process-message.ts history sync) can route their downloads /
+    // uploads through the correct shard for this connection. Pre-Stage-11
+    // it lived in messages-send.ts which made it invisible to chats.ts
+    // (lower in the layering) — app-state external-blob downloads kept
+    // hitting `mmg.whatsapp.net` even when the socket was assigned a
+    // different host, producing 400s under `extractSyncdPatches`.
+    let mediaConn;
+    let mediaHost = DEF_MEDIA_HOST;
+    const mediaConnMutex = makeMutex();
+    /**
+     * Safely await the cached `mediaConn`. A previously-stored rejected
+     * promise would otherwise rethrow forever and poison every caller;
+     * we catch, clear the slot, and let the caller fall through to a
+     * fresh fetch.
+     */
+    const safeAwaitMediaConn = async () => {
+        if (!mediaConn)
+            return undefined;
+        try {
+            return await mediaConn;
+        }
+        catch (err) {
+            logger.warn?.({ err }, 'previous media_conn fetch failed, will retry');
+            mediaConn = undefined;
+            return undefined;
+        }
+    };
+    const fetchMediaConn = async (forceGet, timeoutMs) => {
+        const cached = await safeAwaitMediaConn();
+        if (cached && !forceGet && new Date().getTime() - cached.fetchDate.getTime() <= cached.ttl * 1000) {
+            return cached;
+        }
+        return mediaConnMutex.mutex(async () => {
+            // Re-check inside the lock: another caller may have refreshed.
+            const after = await safeAwaitMediaConn();
+            if (after && !forceGet && new Date().getTime() - after.fetchDate.getTime() <= after.ttl * 1000) {
+                return after;
+            }
+            mediaConn = (async () => {
+                const result = await query({
+                    tag: 'iq',
+                    attrs: {
+                        type: 'set',
+                        xmlns: 'w:m',
+                        to: S_WHATSAPP_NET
+                    },
+                    content: [{ tag: 'media_conn', attrs: {} }]
+                }, timeoutMs);
+                const mediaConnNode = getBinaryNodeChild(result, 'media_conn');
+                const node = {
+                    hosts: getBinaryNodeChildren(mediaConnNode, 'host').map(({ attrs }) => ({
+                        hostname: attrs.hostname,
+                        maxContentLengthBytes: +attrs.maxContentLengthBytes
+                    })),
+                    auth: mediaConnNode.attrs.auth,
+                    ttl: +mediaConnNode.attrs.ttl,
+                    fetchDate: new Date()
+                };
+                logger.debug('fetched media conn');
+                if (node.hosts[0]) {
+                    mediaHost = node.hosts[0].hostname;
+                }
+                return node;
+            })();
+            return mediaConn;
+        });
+    };
+    const refreshMediaConn = (forceGet = false) => fetchMediaConn(forceGet);
+    const getMediaHost = () => mediaHost;
+    // Rotate our signed pre-key on server; on failure, run digest as fallback and rethrow
+    const rotateSignedPreKey = async () => {
+        const newId = (creds.signedPreKey.keyId || 0) + 1;
+        const skey = await signedKeyPair(creds.signedIdentityKey, newId);
+        await query({
+            tag: 'iq',
+            attrs: { to: S_WHATSAPP_NET, type: 'set', xmlns: 'encrypt' },
+            content: [
+                {
+                    tag: 'rotate',
+                    attrs: {},
+                    content: [xmppSignedPreKey(skey)]
+                }
+            ]
+        });
+        // Persist new signed pre-key in creds
+        ev.emit('creds.update', { signedPreKey: skey });
+    };
+    const executeUSyncQuery = async (usyncQuery) => {
+        if (usyncQuery.protocols.length === 0) {
+            throw new Boom('USyncQuery must have at least one protocol');
+        }
+        // todo: validate users, throw WARNING on no valid users
+        // variable below has only validated users
+        const validUsers = usyncQuery.users;
+        const userNodes = validUsers.map(user => {
+            return {
+                tag: 'user',
+                attrs: {
+                    jid: !user.phone ? user.id : undefined
+                },
+                content: usyncQuery.protocols.map(a => a.getUserElement(user)).filter(a => a !== null)
+            };
+        });
+        const listNode = {
+            tag: 'list',
+            attrs: {},
+            content: userNodes
+        };
+        const queryNode = {
+            tag: 'query',
+            attrs: {},
+            content: usyncQuery.protocols.map(a => a.getQueryElement())
+        };
+        const iq = {
+            tag: 'iq',
+            attrs: {
+                to: S_WHATSAPP_NET,
+                type: 'get',
+                xmlns: 'usync'
+            },
+            content: [
+                {
+                    tag: 'usync',
+                    attrs: {
+                        context: usyncQuery.context,
+                        mode: usyncQuery.mode,
+                        sid: generateMessageTag(),
+                        last: 'true',
+                        index: '0'
+                    },
+                    content: [queryNode, listNode]
+                }
+            ]
+        };
+        const result = await query(iq);
+        const parsed = usyncQuery.parseUSyncQueryResult(result);
+        if (parsed?.errors) {
+            logger.warn({ errors: parsed.errors, context: usyncQuery.context }, 'server refused part of a USync query');
+        }
+        return parsed;
+    };
+    /** saves the pairs a reply or notification carried, moving each new contact's session to its LID first */
+    const learnLIDMappings = async (pairs) => {
+        if (!pairs.length)
+            return;
+        const { lidMapping } = signalRepository;
+        const known = await lidMapping.getLIDsForPNs(pairs.map(({ pn }) => pn), { useUSync: false });
+        const lidUsers = new Map(known?.map(({ pn, lid }) => [jidDecode(pn)?.user, jidDecode(lid)?.user]));
+        // received messages only migrate the session of a pair that isn't saved yet
+        const newPairs = pairs.filter(({ lid, pn }) => lidUsers.get(jidDecode(pn)?.user) !== jidDecode(lid)?.user);
+        const newPns = newPairs.map(({ pn }) => pn);
+        // a group can have thousands of members, few of them with a session
+        const toMigrate = new Set(newPns.length ? ((await signalRepository.pnsWithSession?.(newPns)) ?? newPns) : []);
+        for (const { lid, pn } of newPairs) {
+            if (!toMigrate.has(pn))
+                continue;
+            const { migrated } = await signalRepository.migrateSession(pn, lid);
+            // Saved right after the move, as the moved session is only found through its pair. An outer
+            // transaction would let a concurrent decrypt overwrite the session (see relayMessage).
+            if (migrated) {
+                await lidMapping.storeLIDPNMappings([{ lid, pn }]).catch(err => {
+                    // the store after the loop tries this pair again
+                    logger.warn({ err, lid, pn }, 'failed to store the LID mapping of a migrated session');
+                });
+            }
+        }
+        await lidMapping.storeLIDPNMappings(pairs);
+    };
+    const onWhatsApp = async (...phoneNumber) => {
+        const phoneQuery = new USyncQuery();
+        const lidQuery = new USyncQuery();
+        let contactEnabled = false;
+        let lidQueryEnabled = false;
+        for (const jid of phoneNumber) {
+            if (isLidUser(jid) || isHostedLidUser(jid)) {
+                if (!lidQueryEnabled) {
+                    lidQueryEnabled = true;
+                    lidQuery.withLIDProtocol();
+                }
+                lidQuery.withUser(new USyncUser().withId(jidNormalizedUser(jid)));
+            }
+            else {
+                if (!contactEnabled) {
+                    contactEnabled = true;
+                    phoneQuery.withContactProtocol().withLIDProtocol();
+                }
+                const phone = `+${jid.replace('+', '').split('@')[0]?.split(':')[0]}`;
+                phoneQuery.withUser(new USyncUser().withPhone(phone));
+            }
+        }
+        if (phoneQuery.users.length === 0 && lidQuery.users.length === 0) {
+            return []; // return early without forcing an empty query
+        }
+        const [phoneResults, lidResults] = await Promise.all([
+            phoneQuery.users.length > 0 ? executeUSyncQuery(phoneQuery) : undefined,
+            lidQuery.users.length > 0
+                ? executeUSyncQuery(lidQuery).catch(err => {
+                    if (!phoneQuery.users.length)
+                        throw err;
+                    logger.warn({ err }, 'LID lookup failed, returning only the phone number results');
+                    return undefined;
+                })
+                : undefined
+        ]);
+        if (phoneQuery.users.length > 0 && !phoneResults && lidQuery.users.length === 0) {
+            return undefined;
+        }
+        if (lidQuery.users.length > 0 && !lidResults && phoneQuery.users.length === 0) {
+            return undefined;
+        }
+        const output = [];
+        const mappingsToStore = [];
+        if (phoneResults) {
+            for (const item of phoneResults.list) {
+                if (!item.contact) {
+                    continue;
+                }
+                const isIdLid = Boolean(isLidUser(item.id) || isHostedLidUser(item.id));
+                const lid = isIdLid
+                    ? item.id
+                    : typeof item.lid === 'string' && (isLidUser(item.lid) || isHostedLidUser(item.lid))
+                        ? item.lid
+                        : undefined;
+                const pn = isIdLid ? item.pn : item.id;
+                if (lid && pn && (isPnUser(pn) || isHostedPnUser(pn))) {
+                    mappingsToStore.push({ lid, pn });
+                }
+                output.push({
+                    jid: pn || item.id,
+                    exists: item.contact,
+                    ...(lid ? { lid } : {})
+                });
+            }
+        }
+        if (lidResults) {
+            for (const item of lidResults.list) {
+                if (!item.lid && !item.pn) {
+                    continue;
+                }
+                const lid = isLidUser(item.id) || isHostedLidUser(item.id) ? item.id : typeof item.lid === 'string' ? item.lid : undefined;
+                const replyPn = [item.pn, item.id].find(jid => isPnUser(jid) || isHostedPnUser(jid));
+                let pn = replyPn && jidNormalizedUser(replyPn);
+                if (lid && pn) {
+                    mappingsToStore.push({ lid, pn });
+                }
+                else if (lid && !pn) {
+                    // the phone lookup of the same call may have just answered with the pair
+                    const learnedPn = mappingsToStore.find(mapping => mapping.lid === lid)?.pn;
+                    const storedPn = learnedPn ||
+                        (await signalRepository.lidMapping.getPNForLID(lid).catch(err => {
+                            logger.warn({ err, lid }, 'failed to read the phone number of a LID, returning the LID');
+                            return null;
+                        }));
+                    if (storedPn) {
+                        pn = jidNormalizedUser(storedPn);
+                    }
+                }
+                output.push({
+                    jid: pn || item.id,
+                    exists: true,
+                    ...(lid ? { lid } : {})
+                });
+            }
+        }
+        if (mappingsToStore.length > 0) {
+            try {
+                await learnLIDMappings(mappingsToStore);
+            }
+            catch (err) {
+                // the lookup itself succeeded, so still return its result
+                logger.warn({ err, count: mappingsToStore.length }, 'failed to store LID mappings from onWhatsApp');
+            }
+        }
+        return output;
+    };
+    let lidLookupsPausedUntil = 0;
+    const pnFromLIDUSync = async (jids) => {
+        if (Date.now() < lidLookupsPausedUntil) {
+            // WAWebUsyncBackoff waits here, but received and sent messages wait for this lookup
+            logger.debug({ until: lidLookupsPausedUntil }, 'server asked to back off, skipping the LID lookup');
+            return [];
+        }
+        const usyncQuery = new USyncQuery().withLIDProtocol().withContext('background');
+        for (const jid of jids) {
+            if (isLidUser(jid)) {
+                logger?.warn('LID user found in LID fetch call');
+                continue;
+            }
+            else {
+                usyncQuery.withUser(new USyncUser().withId(jid));
+            }
+        }
+        if (usyncQuery.users.length === 0) {
+            return []; // return early without forcing an empty query
+        }
+        const results = await executeUSyncQuery(usyncQuery);
+        const backoff = results?.errors?.lid?.backoff;
+        if (backoff) {
+            lidLookupsPausedUntil = Math.max(lidLookupsPausedUntil, Date.now() + backoff * 1000);
+        }
+        if (results) {
+            return results.list.filter(a => !!a.lid).map(({ lid, id }) => ({ pn: id, lid: lid }));
+        }
+        return [];
+    };
+    const ev = makeEventBuffer(logger);
+    const { creds } = authState;
+    // add transaction capability
+    const keys = addTransactionCapability(authState.keys, logger, transactionOpts);
+    // tells the pairs the store reports as saved from the ones others emit, which still have to be saved
+    const savedLidMappings = new WeakSet();
+    const onLidMappingUpdate = (mapping) => {
+        savedLidMappings.add(mapping);
+        ev.emit('lid-mapping.update', mapping);
+    };
+    const signalRepository = makeSignalRepository({ creds, keys }, logger, pnFromLIDUSync, onLidMappingUpdate);
+    ev.on('lid-mapping.update', async (mapping) => {
+        if (savedLidMappings.delete(mapping))
+            return;
+        const { lid, pn } = mapping;
+        try {
+            await signalRepository.lidMapping.storeLIDPNMappings([{ lid, pn }], { emit: false });
+        }
+        catch (err) {
+            logger.warn({ lid, pn, err }, 'Failed to store LID-PN mapping');
+        }
+    });
+    let lastDateRecv;
+    let epoch = 1;
+    let keepAliveReq;
+    let keepAliveGeneration = 0;
+    let stopWatchingPauses;
+    /** how often data has arrived, whether or not it is decoded yet */
+    let arrivals = 0;
+    let connectionGeneration = 0;
+    let qrTimer;
+    /** re-renders the pairing QR on screen, set while a QR flow is live on this connection */
+    let refreshPairingQR;
+    /** true between the offline_preview and the offline end marker of the current connection */
+    let offlineCatchUpActive = false;
+    /** offline stanzas received since the last offline_batch request */
+    let offlineStanzasSinceRequest = 0;
+    let offlineBatchTimer;
+    /** true once the current connection has ended (or before the first one starts) */
+    let closed = !autoConnect;
+    let status = 'idle';
+    /** set by `disconnect()` / `destroy()`: do not reconnect until `connect()` is called again */
+    let stopReconnecting = false;
+    let reconnectAttempt = 0;
+    let reconnectTimer;
+    /** settles the promise `connect()` returned */
+    let pendingConnect;
+    /** resolves when the connection that is closing has finished closing */
+    let closingPromise;
+    /** set once `end()` or `destroy()` starts */
+    let destroying = false;
+    /** run when a connection ends; the socket may connect again */
+    const connectionEndHandlers = [];
+    /** run once, when the socket is destroyed */
+    const socketEndHandlers = [];
+    // the media_conn host belongs to one connection
+    connectionEndHandlers.push(() => {
+        mediaConn = undefined;
+    });
+    /** log & process any unexpected errors */
+    const onUnexpectedError = (err, msg) => {
+        logger.error({ err }, `unexpected error in '${msg}'`);
+    };
+    /** await the next incoming message */
+    const awaitNextMessage = async (sendMsg) => {
+        if (!ws.isOpen) {
+            throw new Boom('Connection Closed', {
+                statusCode: DisconnectReason.connectionClosed
+            });
+        }
+        let onOpen;
+        let onClose;
+        let onAbort;
+        const result = promiseTimeout(connectTimeoutMs, (resolve, reject) => {
+            onOpen = resolve;
+            onClose = mapWebSocketError(reject);
+            onAbort = err => reject(err ||
+                new Boom('Connection Closed', {
+                    statusCode: DisconnectReason.connectionClosed
+                }));
+            pendingWaiterAborts.set(onAbort, true);
+            ws.on('frame', onOpen);
+            ws.on('close', onClose);
+            ws.on('error', onClose);
+        }).finally(() => {
+            pendingWaiterAborts.delete(onAbort);
+            ws.off('frame', onOpen);
+            ws.off('close', onClose);
+            ws.off('error', onClose);
+        });
+        if (sendMsg) {
+            sendRawMessage(sendMsg).catch(onClose);
+        }
+        return result;
+    };
+    /** connection handshake */
+    const validateConnection = async () => {
+        let helloMsg = {
+            clientHello: { ephemeral: ephemeralKeyPair.public }
+        };
+        helloMsg = proto.HandshakeMessage.fromObject(helloMsg);
+        logger.info({ browser, helloMsg }, 'connected to WA');
+        const init = proto.HandshakeMessage.encode(helloMsg).finish();
+        const result = await awaitNextMessage(init);
+        const handshake = proto.HandshakeMessage.decode(result);
+        logger.trace({ handshake }, 'handshake recv from WA');
+        const keyEnc = noise.processHandshake(handshake, creds.noiseKey);
+        const pendingPairing = creds.pairingCode && !creds.account && !creds.signalIdentities?.length;
+        let node;
+        if (!creds.me || pendingPairing) {
+            node = generateRegistrationNode(creds, config);
+            logger.info({ node }, 'not logged in, attempting registration...');
+        }
+        else {
+            node = generateLoginNode(creds.me.id, config);
+            logger.info({ node }, 'logging in...');
+        }
+        const payloadEnc = noise.encrypt(proto.ClientPayload.encode(node).finish());
+        await sendRawMessage(proto.HandshakeMessage.encode({
+            clientFinish: {
+                static: keyEnc,
+                payload: payloadEnc
+            }
+        }).finish());
+        await noise.finishInit();
+    };
+    const getAvailablePreKeysOnServer = async () => {
+        const result = await query({
+            tag: 'iq',
+            attrs: {
+                id: generateMessageTag(),
+                xmlns: 'encrypt',
+                type: 'get',
+                to: S_WHATSAPP_NET
+            },
+            content: [{ tag: 'count', attrs: {} }]
+        });
+        const countChild = getBinaryNodeChild(result, 'count');
+        return +countChild.attrs.value;
+    };
+    // WAWeb has no time throttle here; the server drives uploads via PreKeyLow notifications.
+    let uploadPreKeysPromise = null;
+    /**
+     * Generates and uploads a batch of one-time pre-keys to the server.
+     * Keys generated earlier but not yet uploaded are reused, so only the
+     * shortfall up to `count` is generated. Defaults to the WA Web batch
+     * size (`INITIAL_PREKEY_COUNT`, WAWebUploadPreKeysJob UPLOAD_KEYS_COUNT).
+     * Only one upload runs at a time: a call made while one is in flight
+     * waits for it instead of starting another.
+     */
+    const uploadPreKeys = async (count = INITIAL_PREKEY_COUNT) => {
+        if (uploadPreKeysPromise) {
+            logger.debug('Pre-key upload already in progress, waiting for completion');
+            await uploadPreKeysPromise;
+            return;
+        }
+        await startPreKeyUpload(count);
+    };
+    /**
+     * Starts an upload, or a repair, which leaves the IDs behind that the server may know with other keys.
+     * A repair is tried again only while its connection and the signed key it sent are current.
+     */
+    const startPreKeyUpload = async (count, isRepair = false) => {
+        const connection = connectionGeneration;
+        // Generate ONCE (outside the retry loop): pre-keys are persisted to
+        // the store, and `nextPreKeyId` advances so a parallel call doesn't
+        // reuse the id range. `firstUnuploadedPreKeyId` is HELD BACK in
+        // `commitUpdate` and only emitted after the server confirms — so a
+        // permanent upload failure leaves the local store carrying the
+        // generated keys ready for the next attempt (instead of marking
+        // them as "uploaded" prematurely and orphaning them).
+        let pendingNode;
+        let pendingCommit;
+        const uploadLogic = async (retryCount) => {
+            logger.info({ count, retryCount }, 'uploading pre-keys');
+            if (!pendingNode) {
+                const generated = await keys.transaction(async () => {
+                    logger.debug({ requestedCount: count }, 'generating pre-keys with requested count');
+                    // In this transaction, so no other allocation can put `nextPreKeyId` back. The node is made from the live
+                    // `creds`, as the signed key can change while the keys are made.
+                    if (isRepair) {
+                        const { nextPreKeyId, firstUnuploadedPreKeyId: first } = creds;
+                        const waiting = nextPreKeyId - first >= count ? await getPreKeys(keys, first, first + count) : {};
+                        // a batch with a missing key can't be sent again, so the repair starts at a random ID like the others
+                        const firstUnuploadedPreKeyId = Object.keys(waiting).length === count ? first : nextPreKeyId;
+                        ev.emit('creds.update', reserveRepairPreKeyIds({ ...creds, firstUnuploadedPreKeyId }, count));
+                    }
+                    const { allocUpdate, commitUpdate, node } = await getNextPreKeysNode({ creds, keys }, count);
+                    // Allocation half: commit immediately so parallel generation
+                    // never collides on the same id range.
+                    ev.emit('creds.update', allocUpdate);
+                    return { node, commitUpdate };
+                }, creds?.me?.id || 'upload-pre-keys');
+                pendingNode = generated.node;
+                pendingCommit = generated.commitUpdate;
+            }
+            // Bail out before the network call if the socket is gone — the
+            // next reconnect will run uploadPreKeysToServerIfRequired and
+            // retry naturally.
+            if (!ws.isOpen) {
+                throw new Boom('socket closed mid-upload, deferring to reconnect', {
+                    statusCode: DisconnectReason.connectionClosed
+                });
+            }
+            // the mismatch was found on an earlier connection, and the new one makes its own check
+            if (isRepair && connection !== connectionGeneration) {
+                throw new Boom('connection changed before the repair was sent', {
+                    statusCode: DisconnectReason.connectionClosed
+                });
+            }
+            // the signed key can have changed since the node was made, while the keys were saved or before a retry
+            const { signedPreKey } = creds;
+            const isSentKeyCurrent = () => connection === connectionGeneration && creds.signedPreKey === signedPreKey;
+            try {
+                const content = pendingNode.content.map(child => child.tag === 'skey' ? xmppSignedPreKey(signedPreKey) : child);
+                await query({ ...pendingNode, content });
+                logger.info({ count }, 'uploaded pre-keys successfully');
+                // Commit half: advance firstUnuploadedPreKeyId NOW that the
+                // server has the keys.
+                // A retry receipt can have moved it further in the meantime.
+                const firstUnuploadedPreKeyId = Math.max(creds.firstUnuploadedPreKeyId, pendingCommit?.firstUnuploadedPreKeyId ?? 0);
+                // a repair is done only if the server confirmed the keys that are current now
+                ev.emit('creds.update', {
+                    firstUnuploadedPreKeyId,
+                    ...(isRepair && isSentKeyCurrent() && { lastPreKeyRepairTimestamp: unixTimestampSeconds() })
+                });
+            }
+            catch (uploadError) {
+                logger.error({ uploadError: uploadError.toString(), count }, 'Failed to upload pre-keys to server');
+                // Recurse into uploadLogic; calling uploadPreKeys would await its own in-flight promise.
+                // `pendingNode` + `pendingCommit` are preserved so the retry
+                // uses the SAME node (same key range) — the keys are already
+                // in the store; the server just hasn't acknowledged them.
+                if (retryCount < 3) {
+                    const backoffDelay = Math.min(1000 * Math.pow(2, retryCount), 10000);
+                    logger.info(`Retrying pre-key upload in ${backoffDelay}ms`);
+                    await new Promise(resolve => setTimeout(resolve, backoffDelay));
+                    // a repair of an earlier connection or signed key would send an old bundle
+                    if (!isRepair || isSentKeyCurrent())
+                        return uploadLogic(retryCount + 1);
+                }
+                // Permanent failure: leave `firstUnuploadedPreKeyId` UNCHANGED so
+                // the next uploadPreKeysToServerIfRequired call re-attempts
+                // these same keys instead of skipping past them.
+                throw uploadError;
+            }
+        };
+        // Add timeout protection
+        let uploadTimer;
+        uploadPreKeysPromise = Promise.race([
+            uploadLogic(0),
+            new Promise((_, reject) => {
+                uploadTimer = setTimeout(() => reject(new Boom('Pre-key upload timeout', { statusCode: 408 })), UPLOAD_TIMEOUT);
+            })
+        ]);
+        try {
+            await uploadPreKeysPromise;
+        }
+        finally {
+            // the timer shares this scope, so while it runs it keeps `pendingNode` and all its keys in memory
+            clearTimeout(uploadTimer);
+            uploadPreKeysPromise = null;
+        }
+    };
+    /** uploads a batch of its own: one that is already on its way was made before the mismatch was known */
+    const repairPreKeys = async (isStillNeeded) => {
+        while (uploadPreKeysPromise)
+            await uploadPreKeysPromise.catch(() => { });
+        if (isStillNeeded())
+            await startPreKeyUpload(INITIAL_PREKEY_COUNT, true);
+    };
+    // Compares the keys the server holds for this device with ours, and uploads new ones when they differ
+    const digestKeyBundle = makePreKeyDigestCheck({
+        creds,
+        keys,
+        logger,
+        query,
+        repairPreKeys,
+        getConnection: () => (closed || destroying ? undefined : connectionGeneration)
+    });
+    const verifyCurrentPreKeyExists = async () => {
+        const currentPreKeyId = creds.nextPreKeyId - 1;
+        if (currentPreKeyId <= 0) {
+            return { exists: false, currentPreKeyId: 0 };
+        }
+        const preKeys = await keys.get('pre-key', [currentPreKeyId.toString()]);
+        const exists = !!preKeys[currentPreKeyId.toString()];
+        return { exists, currentPreKeyId };
+    };
+    const uploadPreKeysToServerIfRequired = async () => {
+        const generation = connectionGeneration;
+        try {
+            const preKeyCount = await getAvailablePreKeysOnServer();
+            // A low count already requires a full upload. Only consult the latest local key
+            // when its absence could change that decision.
+            const lowServerCount = preKeyCount <= MIN_PREKEY_COUNT;
+            if (!lowServerCount) {
+                const { exists, currentPreKeyId } = await verifyCurrentPreKeyExists();
+                if (exists || currentPreKeyId === 0) {
+                    logger.info({ preKeyCount, currentPreKeyId }, 'pre-key validation passed');
+                    return;
+                }
+                logger.info({ currentPreKeyId }, 'current pre-key missing from storage');
+            }
+            if (generation !== connectionGeneration)
+                return;
+            logger.info({ preKeyCount }, 'uploading pre-keys after login check');
+            await uploadPreKeys(INITIAL_PREKEY_COUNT);
+        }
+        catch (error) {
+            logger.error({ error }, 'Failed to check/upload pre-keys during initialization');
+            // Don't throw - allow connection to continue even if pre-key check fails
+        }
+    };
+    const logListenerError = (err, event) => {
+        logger.error({ err, event: String(event) }, 'error in handling received frame');
+    };
+    ws.onListenerError = logListenerError;
+    /**
+     * Emits one event for a frame. A listener that throws is logged, so it can't stop
+     * the frame from reaching the other events, or take down the process.
+     * Rejections from async listeners are logged through ws.onListenerError.
+     */
+    const emitFrameEvent = (event, frame) => {
+        try {
+            return ws.emit(event, frame);
+        }
+        catch (err) {
+            logListenerError(err, event);
+            return true;
+        }
+    };
+    const handleFrame = (frame) => {
+        // reset ping timeout
+        lastDateRecv = new Date();
+        if (!(frame instanceof Uint8Array)) {
+            noteOfflineStanza(frame);
+        }
+        let anyTriggered = false;
+        anyTriggered = emitFrameEvent('frame', frame);
+        // if it's a binary node
+        if (!(frame instanceof Uint8Array)) {
+            const msgId = frame.attrs.id;
+            if (logger.level === 'trace') {
+                logger.trace({ xml: binaryNodeToString(frame), msg: 'recv xml' });
+            }
+            /* Check if this is a response to a message we sent */
+            anyTriggered = emitFrameEvent(`${DEF_TAG_PREFIX}${msgId}`, frame) || anyTriggered;
+            /* Check if this is a response to a message we are expecting */
+            const l0 = frame.tag;
+            const l1 = frame.attrs || {};
+            const l2 = Array.isArray(frame.content) ? frame.content[0]?.tag : '';
+            for (const key of Object.keys(l1)) {
+                anyTriggered = emitFrameEvent(`${DEF_CALLBACK_PREFIX}${l0},${key}:${l1[key]},${l2}`, frame) || anyTriggered;
+                anyTriggered = emitFrameEvent(`${DEF_CALLBACK_PREFIX}${l0},${key}:${l1[key]}`, frame) || anyTriggered;
+                anyTriggered = emitFrameEvent(`${DEF_CALLBACK_PREFIX}${l0},${key}`, frame) || anyTriggered;
+            }
+            anyTriggered = emitFrameEvent(`${DEF_CALLBACK_PREFIX}${l0},,${l2}`, frame) || anyTriggered;
+            anyTriggered = emitFrameEvent(`${DEF_CALLBACK_PREFIX}${l0}`, frame) || anyTriggered;
+            if (!anyTriggered && logger.level === 'debug') {
+                logger.debug({ unhandled: true, msgId, fromMe: false, frame }, 'communication recv');
+            }
+        }
+    };
+    const onMessageReceived = async (data) => {
+        arrivals++;
+        try {
+            await noise.decodeFrame(data, frame => {
+                // A listener that throws on one malformed stanza must not take down the process
+                // (this promise has no other handler) or drop the other frames in this chunk.
+                try {
+                    handleFrame(frame);
+                }
+                catch (err) {
+                    logger.error({ err, tag: frame instanceof Uint8Array ? undefined : frame.tag }, 'error in handling received frame');
+                }
+            });
+        }
+        catch (err) {
+            // the encrypted stream can't be read past this point
+            logger.error({ err }, 'error in decoding frame');
+            void onConnectionEnd(err, 'transport');
+        }
+    };
+    /** These events were already acked, so the server won't send them again on the next connection */
+    const releaseBufferedEvents = () => {
+        didStartBuffer = false;
+        try {
+            ev.flush();
+        }
+        catch (err) {
+            // a listener threw; the close still has to be reported
+            logger.error({ err }, 'error in releasing buffered events');
+        }
+    };
+    const runHandlers = async (handlers, error) => {
+        for (const handler of handlers) {
+            try {
+                await handler(error);
+            }
+            catch (err) {
+                logger.error({ err }, 'error in socket end handler');
+            }
+        }
+    };
+    const settleConnect = (error) => {
+        const pending = pendingConnect;
+        pendingConnect = undefined;
+        if (!pending)
+            return;
+        if (error)
+            pending.reject(error);
+        else
+            pending.resolve();
+    };
+    /** Starts a new connection: fresh noise keys, a new WebSocket, `connecting` emitted on the next tick. */
+    const startConnection = () => {
+        if (!closed && status !== 'idle') {
+            return;
+        }
+        if (status !== 'idle') {
+            // every connection after the first needs its own handshake keys
+            ;
+            ({ keyPair: ephemeralKeyPair, handler: noise } = makeConnectionNoise());
+        }
+        closed = false;
+        status = 'connecting';
+        lastDateRecv = undefined;
+        const generation = ++connectionGeneration;
+        // not when the last connection ended: its remaining downloads still use its host
+        mediaHost = DEF_MEDIA_HOST;
+        ws.connect();
+        process.nextTick(() => {
+            if (closed || generation !== connectionGeneration)
+                return;
+            if (creds.me?.id) {
+                // start buffering important events
+                // if we're logged in
+                ev.buffer();
+                didStartBuffer = true;
+            }
+            ev.emit('connection.update', { connection: 'connecting', receivedPendingNotifications: false, qr: undefined });
+        });
+    };
+    /**
+     * Closes the current connection but keeps the socket: listeners, caches and
+     * the event emitter stay, and `connect()` can start a new connection.
+     * Returns false if no connection was open.
+     */
+    const closeConnection = async (error, initiatedBy) => {
+        if (closed) {
+            logger.trace({ trace: error?.stack }, 'connection already closed');
+            return false;
+        }
+        closed = true;
+        status = 'closing';
+        logger.info({ trace: error?.stack, initiatedBy }, error ? 'connection errored' : 'connection closed');
+        let finishClosing;
+        closingPromise = new Promise(resolve => (finishClosing = resolve));
+        try {
+            connectionGeneration += 1;
+            stopKeepAlive();
+            clearTimeout(qrTimer);
+            // the QR on screen belonged to this connection; the next one gets its own from pair-device
+            refreshPairingQR = undefined;
+            stopOfflineCatchUp();
+            abortPendingWaiters(error);
+            try {
+                await ws.close();
+            }
+            catch { }
+            await runHandlers(connectionEndHandlers, error);
+            releaseBufferedEvents();
+            status = 'closed';
+            ev.emit('connection.update', {
+                connection: 'close',
+                lastDisconnect: {
+                    error,
+                    date: new Date(),
+                    initiatedBy
+                }
+            });
+        }
+        finally {
+            closingPromise = undefined;
+            finishClosing();
+        }
+        return true;
+    };
+    /** Decides whether to reconnect after a connection ended by itself, and schedules it. */
+    const afterConnectionEnded = (error, initiatedBy) => {
+        if (!closed || destroying) {
+            // connect() already started a new connection, or the socket is being destroyed
+            return;
+        }
+        const statusCode = error?.output?.statusCode;
+        let delay = false;
+        if (!stopReconnecting && reconnectPolicy) {
+            try {
+                delay = reconnectPolicy({
+                    error,
+                    statusCode,
+                    initiatedBy,
+                    attempt: reconnectAttempt + 1,
+                    isLoggedIn: !!authState.creds.me?.id
+                });
+            }
+            catch (err) {
+                logger.error({ err }, 'reconnect policy threw; not reconnecting');
+            }
+        }
+        if (delay === false || status === 'destroyed') {
+            reconnectAttempt = 0;
+            settleConnect(error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+            return;
+        }
+        reconnectAttempt += 1;
+        status = 'reconnecting';
+        logger.info({ attempt: reconnectAttempt, delayMs: delay, statusCode }, 'reconnecting');
+        reconnectTimer = setTimeout(() => {
+            reconnectTimer = undefined;
+            if (status === 'reconnecting' && !stopReconnecting) {
+                startConnection();
+            }
+        }, delay);
+    };
+    /**
+     * Called whenever the server, the network or a local failure ends the connection.
+     * With `autoConnect` (the default) this destroys the socket, as in every release so far.
+     */
+    const onConnectionEnd = async (error, initiatedBy) => {
+        if (autoConnect) {
+            return end(error);
+        }
+        if (await closeConnection(error, initiatedBy)) {
+            afterConnectionEnded(error, initiatedBy);
+        }
+    };
+    const cancelReconnect = () => {
+        stopReconnecting = true;
+        if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = undefined;
+        }
+        if (status === 'reconnecting') {
+            status = 'closed';
+        }
+    };
+    /**
+     * Connects to WhatsApp. Resolves once the connection is open (logged in), and
+     * rejects with the error that closed it if it closes first and no reconnect follows.
+     * Calling it while connecting or open returns the same promise or resolves at once.
+     */
+    const connect = async () => {
+        if (destroying) {
+            throw new Boom('The socket was destroyed', { statusCode: DisconnectReason.connectionClosed });
+        }
+        stopReconnecting = false;
+        if (status === 'open') {
+            return;
+        }
+        if (!pendingConnect) {
+            let resolve;
+            let reject;
+            const promise = new Promise((res, rej) => {
+                resolve = res;
+                reject = rej;
+            });
+            pendingConnect = { promise, resolve, reject };
+        }
+        const { promise } = pendingConnect;
+        if (status === 'connecting') {
+            return promise;
+        }
+        if (closingPromise) {
+            await closingPromise;
+        }
+        if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = undefined;
+        }
+        reconnectAttempt = 0;
+        startConnection();
+        return promise;
+    };
+    /**
+     * Closes the connection and keeps the socket for a later `connect()`.
+     * No reconnect happens until `connect()` is called again.
+     */
+    const disconnect = async (error) => {
+        cancelReconnect();
+        if (destroying) {
+            return;
+        }
+        const reason = error ?? new Boom('Disconnected', { statusCode: DisconnectReason.connectionClosed });
+        if (!(await closeConnection(reason, 'local'))) {
+            if (closingPromise)
+                await closingPromise;
+        }
+        settleConnect(reason);
+    };
+    /** Releases the socket for good: closes the connection, caches and listeners. It cannot connect again. */
+    const destroy = async (error) => {
+        if (destroying) {
+            return;
+        }
+        destroying = true;
+        cancelReconnect();
+        const reason = error ?? new Boom('Socket destroyed', { statusCode: DisconnectReason.connectionClosed });
+        if (!(await closeConnection(reason, 'local')) && closingPromise) {
+            await closingPromise;
+        }
+        status = 'destroyed';
+        settleConnect(reason);
+        signalRepository.close?.();
+        await runHandlers(socketEndHandlers, reason);
+        ev.removeAllListeners('connection.update');
+        ev.destroy();
+    };
+    /**
+     * Ends the connection and destroys the socket, exactly as in earlier releases.
+     * Prefer `disconnect()` to keep the socket, or `destroy()` to release it.
+     */
+    const end = async (error) => {
+        if (destroying) {
+            logger.trace({ trace: error?.stack }, 'connection already closed');
+            return;
+        }
+        destroying = true;
+        if (closingPromise) {
+            // a disconnect() is finishing; let it emit its close first
+            await closingPromise;
+        }
+        const hadConnection = !closed;
+        closed = true;
+        cancelReconnect();
+        status = 'closing';
+        logger.info({ trace: error?.stack }, error ? 'connection errored' : 'connection closed');
+        connectionGeneration += 1;
+        stopKeepAlive();
+        clearTimeout(qrTimer);
+        refreshPairingQR = undefined;
+        stopOfflineCatchUp();
+        abortPendingWaiters(error);
+        ws.removeAllListeners('close');
+        ws.removeAllListeners('open');
+        ws.removeAllListeners('message');
+        signalRepository.close?.();
+        if (!ws.isClosed && !ws.isClosing) {
+            try {
+                await ws.close();
+            }
+            catch { }
+        }
+        if (hadConnection) {
+            await runHandlers(connectionEndHandlers, error);
+        }
+        await runHandlers(socketEndHandlers, error);
+        releaseBufferedEvents();
+        status = 'destroyed';
+        settleConnect(error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }));
+        if (hadConnection) {
+            ev.emit('connection.update', {
+                connection: 'close',
+                lastDisconnect: {
+                    error,
+                    date: new Date()
+                }
+            });
+        }
+        ev.removeAllListeners('connection.update');
+        ev.destroy();
+    };
+    const waitForSocketOpen = async () => {
+        if (ws.isOpen) {
+            return;
+        }
+        if (ws.isClosed || ws.isClosing) {
+            throw new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed });
+        }
+        let onOpen;
+        let onClose;
+        let onAbort;
+        await new Promise((resolve, reject) => {
+            onOpen = () => resolve(undefined);
+            onClose = mapWebSocketError(reject);
+            onAbort = err => reject(err ||
+                new Boom('Connection Closed', {
+                    statusCode: DisconnectReason.connectionClosed
+                }));
+            pendingWaiterAborts.set(onAbort, true);
+            ws.on('open', onOpen);
+            ws.on('close', onClose);
+            ws.on('error', onClose);
+        }).finally(() => {
+            pendingWaiterAborts.delete(onAbort);
+            ws.off('open', onOpen);
+            ws.off('close', onClose);
+            ws.off('error', onClose);
+        });
+    };
+    const stopKeepAlive = () => {
+        keepAliveGeneration += 1;
+        clearInterval(keepAliveReq);
+        stopWatchingPauses?.();
+        stopWatchingPauses = undefined;
+    };
+    const endLostConnection = () => void onConnectionEnd(new Boom('Connection was lost', { statusCode: DisconnectReason.connectionLost }), 'transport');
+    /** Any reply shows the connection works, even an error one, so this doesn't use query() */
+    const sendPing = (timeoutMs, signal) => {
+        const id = generateMessageTag();
+        const answer = waitForMessageInternal(id, timeoutMs, signal);
+        const send = async () => sendNode({
+            tag: 'iq',
+            attrs: { id, to: S_WHATSAPP_NET, type: 'get', xmlns: 'w:p' },
+            content: [{ tag: 'ping', attrs: {} }]
+        });
+        return { answer, written: send() };
+    };
+    const isTimeout = (err) => err instanceof Boom && err.output.statusCode === DisconnectReason.timedOut;
+    /**
+     * Timers run before what arrived in a pause is read, so a connection can look lost after one although it works. This
+     * reads that first, and then ends the connection only if the server doesn't react to a new ping
+     */
+    const checkAfterPause = () => {
+        clearInterval(keepAliveReq);
+        const generation = ++keepAliveGeneration;
+        const isCurrent = () => generation === keepAliveGeneration && !closed;
+        // all sockets of a process can get here at once
+        keepAliveReq = setTimeout(() => {
+            const arrivalsBefore = arrivals;
+            let seconds = 0;
+            const isLost = () => {
+                const isSilent = arrivals === arrivalsBefore;
+                return seconds >= SILENT_SECONDS_AFTER_PAUSE + (isSilent ? 0 : keepAliveIntervalMs / 1000);
+            };
+            // counts runs, not time: a further pause is one run however long it is
+            keepAliveReq = setInterval(() => {
+                seconds++;
+                if (!isLost())
+                    return;
+                // what arrived since the last run is read before this decides
+                setImmediate(() => setTimeout(() => {
+                    if (isCurrent() && isLost())
+                        endLostConnection();
+                }, 1));
+            }, 1000);
+            const { answer, written } = sendPing(0);
+            answer.then(() => {
+                if (isCurrent())
+                    startKeepAliveRequest();
+            }, () => { });
+            written.catch(err => {
+                if (!isTimeout(err) && isCurrent())
+                    endLostConnection();
+            });
+        }, Math.random() * 1000);
+    };
+    const startKeepAliveRequest = () => {
+        clearInterval(keepAliveReq);
+        const generation = ++keepAliveGeneration;
+        stopWatchingPauses ?? (stopWatchingPauses = watchPauses());
+        keepAliveReq = setInterval(() => {
+            if (!lastDateRecv) {
+                lastDateRecv = new Date();
+            }
+            const diff = Date.now() - lastDateRecv.getTime();
+            /*
+                check if it's been a suspicious amount of time since the server responded with our last seen
+                it could be that the network is down
+            */
+            if (diff > keepAliveIntervalMs + 5000) {
+                if (hasPausedSince(lastDateRecv.getTime()))
+                    checkAfterPause();
+                else
+                    endLostConnection();
+            }
+            else if (ws.isOpen) {
+                // if its all good, send a keep alive request
+                const sentAt = Date.now();
+                const controller = new AbortController();
+                const { answer, written } = sendPing(keepAliveIntervalMs + 5000, controller.signal);
+                Promise.all([answer, written]).catch(err => {
+                    controller.abort();
+                    if (generation !== keepAliveGeneration || closed)
+                        return;
+                    if (isTimeout(err) && hasPausedSince(sentAt))
+                        return checkAfterPause();
+                    logger.error({ trace: err.stack }, 'error in sending keep alive');
+                    endLostConnection();
+                });
+            }
+            else {
+                logger.warn('keep alive called when WS not open');
+            }
+        }, keepAliveIntervalMs);
+    };
+    /** i have no idea why this exists. pls enlighten me */
+    const sendPassiveIq = (tag) => query({
+        tag: 'iq',
+        attrs: {
+            to: S_WHATSAPP_NET,
+            xmlns: 'passive',
+            type: 'set'
+        },
+        content: [{ tag, attrs: {} }]
+    });
+    /** logout & invalidate connection */
+    const logout = async (msg) => {
+        const jid = authState.creds.me?.id;
+        if (jid) {
+            await sendNode({
+                tag: 'iq',
+                attrs: {
+                    to: S_WHATSAPP_NET,
+                    type: 'set',
+                    id: generateMessageTag(),
+                    xmlns: 'md'
+                },
+                content: [
+                    {
+                        tag: 'remove-companion-device',
+                        attrs: {
+                            jid,
+                            reason: 'user_initiated'
+                        }
+                    }
+                ]
+            });
+        }
+        void onConnectionEnd(new Boom(msg || 'Intentional Logout', { statusCode: DisconnectReason.loggedOut }), 'local');
+    };
+    const requestPairingCode = async (phoneNumber, customPairingCode) => {
+        const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5));
+        if (customPairingCode && customPairingCode?.length !== 8) {
+            throw new Error('Custom pairing code must be exactly 8 chars');
+        }
+        const previous = { me: authState.creds.me, pairingCode: authState.creds.pairingCode };
+        const me = {
+            id: jidEncode(phoneNumber, 's.whatsapp.net'),
+            name: '~'
+        };
+        authState.creds.pairingCode = pairingCode;
+        authState.creds.me = me;
+        ev.emit('creds.update', authState.creds);
+        // companion_hello is an RPC in WA Web (WASmaxMdCompanionHelloRPC): wait for the reply,
+        // so a refused request (bad-request, rate-overlimit, ...) rejects instead of returning a code that can never link
+        try {
+            await sendCompanionHello(me.id, pairingCode);
+        }
+        catch (error) {
+            // without this, the next connection would see creds.me and log in with credentials that were never registered.
+            // Leave the creds alone if a later call has replaced them.
+            if (authState.creds.pairingCode === pairingCode && authState.creds.me === me) {
+                authState.creds.pairingCode = previous.pairingCode;
+                authState.creds.me = previous.me;
+                ev.emit('creds.update', authState.creds);
+            }
+            throw error;
+        }
+        return pairingCode;
+    };
+    const sendCompanionHello = async (jid, pairingCode) => {
+        const platform = getPairingCodePlatform(browser);
+        return query({
+            tag: 'iq',
+            attrs: {
+                to: S_WHATSAPP_NET,
+                type: 'set',
+                id: generateMessageTag(),
+                xmlns: 'md'
+            },
+            content: [
+                {
+                    tag: 'link_code_companion_reg',
+                    attrs: {
+                        jid,
+                        stage: 'companion_hello',
+                        should_show_push_notification: 'true'
+                    },
+                    content: [
+                        {
+                            tag: 'link_code_pairing_wrapped_companion_ephemeral_pub',
+                            attrs: {},
+                            content: await generatePairingKey(pairingCode)
+                        },
+                        {
+                            tag: 'companion_server_auth_key_pub',
+                            attrs: {},
+                            content: authState.creds.noiseKey.public
+                        },
+                        {
+                            tag: 'companion_platform_id',
+                            attrs: {},
+                            content: platform.id
+                        },
+                        {
+                            tag: 'companion_platform_display',
+                            attrs: {},
+                            content: platform.display
+                        },
+                        {
+                            tag: 'link_code_pairing_nonce',
+                            attrs: {},
+                            content: Buffer.alloc(1)
+                        }
+                    ]
+                }
+            ]
+        });
+    };
+    async function generatePairingKey(pairingCode) {
+        const salt = randomBytes(32);
+        const randomIv = randomBytes(16);
+        const key = await derivePairingCodeKey(pairingCode, salt);
+        const ciphered = aesEncryptCTR(authState.creds.pairingEphemeralKeyPair.public, key, randomIv);
+        return Buffer.concat([salt, randomIv, ciphered]);
+    }
+    const sendWAMBuffer = (wamBuffer) => {
+        return query({
+            tag: 'iq',
+            attrs: {
+                to: S_WHATSAPP_NET,
+                id: generateMessageTag(),
+                xmlns: 'w:stats'
+            },
+            content: [
+                {
+                    tag: 'add',
+                    attrs: { t: Math.round(Date.now() / 1000) + '' },
+                    content: wamBuffer
+                }
+            ]
+        });
+    };
+    ws.on('message', onMessageReceived);
+    ws.on('open', async () => {
+        const generation = connectionGeneration;
+        try {
+            await validateConnection();
+            // the connection can end while the login still finishes, and a new one can take its place
+            if (generation === connectionGeneration && !closed)
+                startKeepAliveRequest();
+        }
+        catch (err) {
+            logger.error({ err }, 'error in validating connection');
+            if (generation === connectionGeneration && !closed) {
+                void onConnectionEnd(err, 'transport');
+            }
+        }
+    });
+    ws.on('error', mapWebSocketError(err => void onConnectionEnd(err, 'transport')));
+    ws.on('close', () => void onConnectionEnd(new Boom('Connection Terminated', { statusCode: DisconnectReason.connectionClosed }), 'transport'));
+    // the server terminated the connection
+    ws.on('CB:xmlstreamend', () => void onConnectionEnd(new Boom('Connection Terminated by Server', { statusCode: DisconnectReason.connectionClosed }), 'server'));
+    // Answer server-initiated pings (WAWebHandleStanzaCommon / WASmaxPingsServerPingRPC).
+    // Unanswered server pings cause <stream:error><ping/></stream:error> kicks.
+    ws.on('CB:iq,xmlns:urn:xmpp:ping', async (stanza) => {
+        if (stanza.attrs.type !== 'get') {
+            return;
+        }
+        await sendNode({
+            tag: 'iq',
+            attrs: {
+                to: stanza.attrs.from || S_WHATSAPP_NET,
+                type: 'result',
+                id: stanza.attrs.id || generateMessageTag()
+            }
+        }).catch(err => {
+            logger.warn({ err, id: stanza.attrs.id }, 'failed to reply to server ping');
+        });
+    });
+    // QR gen
+    ws.on('CB:iq,type:set,pair-device', async (stanza) => {
+        const iq = {
+            tag: 'iq',
+            attrs: {
+                to: S_WHATSAPP_NET,
+                type: 'result',
+                id: stanza.attrs.id
+            }
+        };
+        await sendNode(iq);
+        const pairDeviceNode = getBinaryNodeChild(stanza, 'pair-device');
+        const refNodes = getBinaryNodeChildren(pairDeviceNode, 'ref');
+        const noiseKeyB64 = Buffer.from(creds.noiseKey.public).toString('base64');
+        const identityKeyB64 = Buffer.from(creds.signedIdentityKey.public).toString('base64');
+        let currentRef;
+        // the adv secret is read per render: companion_reg_refresh rotates it while a QR is shown
+        const renderQR = (ref) => {
+            const qr = buildPairingQRData(ref, noiseKeyB64, identityKeyB64, creds.advSecretKey, browser);
+            ev.emit('connection.update', { qr });
+        };
+        refreshPairingQR = () => {
+            if (currentRef && ws.isOpen) {
+                renderQR(currentRef);
+            }
+        };
+        let qrMs = qrTimeout || 60000; // time to let a QR live
+        const genPairQR = () => {
+            if (!ws.isOpen) {
+                return;
+            }
+            const refNode = refNodes.shift();
+            if (!refNode) {
+                void onConnectionEnd(new Boom('QR refs attempts ended', { statusCode: DisconnectReason.timedOut }), 'local');
+                return;
+            }
+            currentRef = refNode.content.toString('utf-8');
+            // set before the QR goes out: a listener may close the socket, which clears this timer
+            qrTimer = setTimeout(genPairQR, qrMs);
+            qrMs = qrTimeout || 20000; // shorter subsequent qrs
+            renderQR(currentRef);
+        };
+        genPairQR();
+    });
+    // The server retires the registration material of an unpaired companion. WA Web
+    // (WAWebHandleCompanionReqRefreshNotification) accepts it with a companion_reg_refresh or
+    // pair-device-rotate-qr child, generates a new adv secret and re-renders the QR from it.
+    // The ref on screen has not expired, so it is shown again rather than spending the next one.
+    ws.on('CB:notification,type:companion_reg_refresh', (node) => {
+        if (!getBinaryNodeChild(node, 'companion_reg_refresh') && !getBinaryNodeChild(node, 'pair-device-rotate-qr')) {
+            logger.warn({ attrs: node.attrs }, 'companion_reg_refresh without an expected child, ignoring');
+            return;
+        }
+        // a paired session, or a pending pairing-code link, is verified against the current secret
+        if (creds.me) {
+            logger.debug('ignoring companion_reg_refresh: pairing already completed or in progress');
+            return;
+        }
+        creds.advSecretKey = randomBytes(32).toString('base64');
+        ev.emit('creds.update', { advSecretKey: creds.advSecretKey });
+        logger.info('rotated adv secret on companion_reg_refresh');
+        refreshPairingQR?.();
+    });
+    // device paired for the first time
+    // if device pairs successfully, the server asks to restart the connection
+    ws.on('CB:iq,,pair-success', async (stanza) => {
+        logger.debug('pair success recv');
+        try {
+            updateServerTimeOffset(stanza);
+            const { reply, creds: updatedCreds } = configureSuccessfulPairing(stanza, creds);
+            logger.info({ me: updatedCreds.me, platform: updatedCreds.platform }, 'pairing configured successfully, expect to restart the connection...');
+            ev.emit('creds.update', updatedCreds);
+            ev.emit('connection.update', { isNewLogin: true, qr: undefined });
+            await sendNode(reply);
+            void sendUnifiedSession();
+        }
+        catch (error) {
+            logger.info({ trace: error.stack }, 'error in pairing');
+            void onConnectionEnd(error, 'local');
+        }
+    });
+    // login complete
+    ws.on('CB:success', async (node) => {
+        const generation = connectionGeneration;
+        try {
+            updateServerTimeOffset(node);
+            // WAWebHandleSuccess refreshes the media hosts alongside the passive tasks. Nothing waits for them here:
+            // downloads have a default host and uploads join this lookup, so it needs a time limit of its own.
+            const timeoutMs = Math.min(defaultQueryTimeoutMs || Infinity, LOGIN_MEDIA_CONN_TIMEOUT_MS);
+            void fetchMediaConn(false, timeoutMs).catch((err) => logger.warn({ err }, 'failed to pre-fetch media_conn after login'));
+            // `active` starts the delivery of messages, which can use up and add pre-keys. The check comes first.
+            await uploadPreKeysToServerIfRequired();
+            if (generation !== connectionGeneration)
+                return;
+            await sendPassiveIq('active');
+        }
+        catch (err) {
+            logger.warn({ err }, 'failed to send initial passive iq');
+        }
+        logger.info('opened connection to WA');
+        clearTimeout(qrTimer); // will never happen in all likelyhood -- but just in case WA sends success on first try
+        if (destroying || closed || generation !== connectionGeneration) {
+            // this connection ended while the login steps above were running
+            return;
+        }
+        ev.emit('creds.update', { me: { ...authState.creds.me, lid: node.attrs.lid } });
+        status = 'open';
+        reconnectAttempt = 0;
+        ev.emit('connection.update', { connection: 'open' });
+        settleConnect();
+        void sendUnifiedSession();
+        // Validate our key-bundle against the server. The connection is open already, so nothing waits for it.
+        digestKeyBundle().catch(e => {
+            logger.warn({ e }, 'failed to run digest after login');
+        });
+        if (node.attrs.lid && authState.creds.me?.id) {
+            const myLID = node.attrs.lid;
+            process.nextTick(async () => {
+                try {
+                    const myPN = authState.creds.me.id;
+                    // Store our own LID-PN mapping
+                    await signalRepository.lidMapping.storeLIDPNMappings([{ lid: myLID, pn: myPN }]);
+                    // Migrate our own sessions; migrateSession uses any stored device-list,
+                    // or falls back to stored session ids / primary device 0 plus our own device.
+                    await signalRepository.migrateSession(myPN, myLID);
+                    logger.info({ myPN, myLID }, 'Own LID session created successfully');
+                }
+                catch (error) {
+                    logger.error({ error, lid: myLID }, 'Failed to create own LID session');
+                }
+            });
+        }
+    });
+    ws.on('CB:stream:error', (node) => {
+        const [reasonNode] = getAllBinaryNodeChildren(node);
+        logger.error({ reasonNode, fullErrorNode: node }, 'stream errored out');
+        const { reason, statusCode } = getErrorCodeFromStreamError(node);
+        void onConnectionEnd(new Boom(`Stream Errored (${reason})`, { statusCode, data: reasonNode || node }), 'server');
+    });
+    // stream fail, possible logout
+    ws.on('CB:failure', (node) => {
+        const reason = +(node.attrs.reason || 500);
+        try {
+            ev.emit('connection.update', { loginFailure: parseLoginFailure(node) });
+        }
+        finally {
+            // also when a listener throws
+            void onConnectionEnd(new Boom('Connection Failure', { statusCode: reason, data: node.attrs }), 'server');
+        }
+    });
+    ws.on('CB:ib,,downgrade_webclient', () => {
+        void onConnectionEnd(new Boom('Multi-device beta not joined', { statusCode: DisconnectReason.multideviceMismatch }), 'server');
+    });
+    /**
+     * The server delivers the offline catch-up one batch per offline_batch request and
+     * holds the rest, live stanzas included, until asked again. WA Web
+     * (WAWebOfflineHandler) asks for the next batch as soon as the previous one
+     * has arrived, so keep asking until the offline end marker comes.
+     */
+    const requestOfflineBatch = async () => {
+        offlineStanzasSinceRequest = 0;
+        try {
+            await sendNode({
+                tag: 'ib',
+                attrs: {},
+                content: [{ tag: 'offline_batch', attrs: { count: OFFLINE_BATCH_SIZE.toString() } }]
+            });
+        }
+        catch (error) {
+            logger.warn({ error }, 'failed to request offline batch');
+            // the server holds everything after the current batch until it is asked again,
+            // so a lost request would stall the catch-up while the socket stays open
+            if (offlineCatchUpActive && !closed && ws.isOpen) {
+                clearTimeout(offlineBatchTimer);
+                offlineBatchTimer = setTimeout(() => {
+                    offlineBatchTimer = undefined;
+                    if (offlineCatchUpActive && !closed) {
+                        void requestOfflineBatch();
+                    }
+                }, OFFLINE_BATCH_DEBOUNCE_MS);
+            }
+        }
+    };
+    const stopOfflineCatchUp = () => {
+        offlineCatchUpActive = false;
+        offlineStanzasSinceRequest = 0;
+        clearTimeout(offlineBatchTimer);
+        offlineBatchTimer = undefined;
+    };
+    /** counts a stanza of the offline catch-up and asks for the next batch once the current one stops arriving */
+    const noteOfflineStanza = (frame) => {
+        if (!offlineCatchUpActive || frame.attrs?.offline === undefined) {
+            return;
+        }
+        offlineStanzasSinceRequest += 1;
+        clearTimeout(offlineBatchTimer);
+        offlineBatchTimer = setTimeout(() => {
+            offlineBatchTimer = undefined;
+            if (closed || !offlineCatchUpActive || !offlineStanzasSinceRequest) {
+                return;
+            }
+            logger.debug({ received: offlineStanzasSinceRequest }, 'requesting next offline batch');
+            void requestOfflineBatch();
+        }, OFFLINE_BATCH_DEBOUNCE_MS);
+    };
+    ws.on('CB:ib,,offline_preview', async (node) => {
+        logger.info({ attrs: getBinaryNodeChild(node, 'offline_preview')?.attrs }, 'offline preview received');
+        stopOfflineCatchUp();
+        offlineCatchUpActive = true;
+        await requestOfflineBatch();
+    });
+    ws.on('CB:ib,,edge_routing', (node) => {
+        const edgeRoutingNode = getBinaryNodeChild(node, 'edge_routing');
+        const routingInfo = getBinaryNodeChild(edgeRoutingNode, 'routing_info');
+        if (routingInfo?.content) {
+            authState.creds.routingInfo = Buffer.from(routingInfo?.content);
+            ev.emit('creds.update', authState.creds);
+        }
+    });
+    let didStartBuffer = false;
+    if (autoConnect) {
+        startConnection();
+    }
+    // called when all offline notifs are handled
+    ws.on('CB:ib,,offline', (node) => {
+        stopOfflineCatchUp();
+        const child = getBinaryNodeChild(node, 'offline');
+        const offlineNotifs = +(child?.attrs.count || 0);
+        logger.info(`handled ${offlineNotifs} offline messages/notifications`);
+        if (didStartBuffer) {
+            didStartBuffer = false;
+            ev.flush();
+            logger.trace('flushed events for initial buffer');
+        }
+        ev.emit('connection.update', { receivedPendingNotifications: true });
+    });
+    // update credentials when required
+    ev.on('creds.update', update => {
+        const name = update.me?.name;
+        // only when a new name has been received: most updates carry no `me`, and a nameless
+        // presence is encoded as a bare <presence/>, which the server treats as "available"
+        if (name && creds.me?.name !== name) {
+            logger.debug({ name }, 'updated pushName');
+            sendNode({
+                tag: 'presence',
+                attrs: { name }
+            }).catch(err => {
+                logger.warn({ trace: err.stack }, 'error in sending presence update on name change');
+            });
+        }
+        const { accountSettings } = creds;
+        Object.assign(creds, update);
+        // a synced setting comes alone, and must not remove the others
+        if (update.accountSettings)
+            creds.accountSettings = { ...accountSettings, ...update.accountSettings };
+    });
+    const updateServerTimeOffset = ({ attrs }) => {
+        const tValue = attrs?.t;
+        if (!tValue) {
+            return;
+        }
+        const parsed = Number(tValue);
+        if (Number.isNaN(parsed) || parsed <= 0) {
+            return;
+        }
+        const localMs = Date.now();
+        serverTimeOffsetMs = parsed * 1000 - localMs;
+        logger.debug({ offset: serverTimeOffsetMs }, 'calculated server time offset');
+    };
+    const getUnifiedSessionId = () => {
+        const offsetMs = 3 * TimeMs.Day;
+        const now = Date.now() + serverTimeOffsetMs;
+        const id = (now + offsetMs) % TimeMs.Week;
+        return id.toString();
+    };
+    const sendUnifiedSession = async () => {
+        if (!ws.isOpen) {
+            return;
+        }
+        const node = {
+            tag: 'ib',
+            attrs: {},
+            content: [
+                {
+                    tag: 'unified_session',
+                    attrs: {
+                        id: getUnifiedSessionId()
+                    }
+                }
+            ]
+        };
+        try {
+            await sendNode(node);
+        }
+        catch (error) {
+            logger.debug({ error }, 'failed to send unified_session telemetry');
+        }
+    };
+    /** Runs `handler` once, when the socket is destroyed (`end()`, `destroy()`, or any close with `autoConnect`). */
+    const registerSocketEndHandler = (handler) => {
+        socketEndHandlers.push(handler);
+    };
+    /** Runs `handler` every time a connection ends, before `connection: 'close'` is emitted. */
+    const registerConnectionEndHandler = (handler) => {
+        connectionEndHandlers.push(handler);
+    };
+    /**
+     * Fetches your account's standing when it comes to restrictions.
+     * @returns Returns the state of the restrictions.
+     */
+    const fetchAccountReachoutTimelock = async () => {
+        const queryResult = await executeWMexQuery({}, QueryIds.REACHOUT_TIMELOCK, XWAPaths.xwa2_fetch_account_reachout_timelock, query, generateMessageTag);
+        const result = {
+            isActive: !!queryResult?.is_active,
+            timeEnforcementEnds: queryResult?.time_enforcement_ends && queryResult?.time_enforcement_ends !== '0'
+                ? new Date(parseInt(queryResult.time_enforcement_ends, 10) * 1000)
+                : undefined,
+            enforcementType: queryResult?.enforcement_type ?? ReachoutTimelockEnforcementType.DEFAULT
+        };
+        // WAWebMexFetchReachoutTimelockJob treats an empty answer as an error, so don't report it as a lifted restriction
+        if (queryResult) {
+            ev.emit('connection.update', { reachoutTimeLock: result });
+        }
+        return result;
+    };
+    /**
+     * Fetches your account's new chat limits.
+     * @returns Returns the quota and the usage.
+     */
+    const fetchNewChatMessageCap = async () => {
+        return executeWMexQuery({ input: { type: 'INDIVIDUAL_NEW_CHAT_MSG' } }, QueryIds.MESSAGE_CAPPING_INFO, XWAPaths.xwa2_message_capping_info, query, generateMessageTag);
+    };
+    const fetchNewChatThreadCap = async () => {
+        const cap = await executeWMexQuery({ input: { type: 'INDIVIDUAL_NEW_CHAT_THREAD' } }, QueryIds.THREAD_CAPPING_INFO, XWAPaths.xwa2_message_capping_info, query, generateMessageTag);
+        // an empty answer doesn't mean that there is no limit (WAWebMexFetchNewChatMessageCappingInfoJob)
+        if (!cap)
+            throw new Boom('WhatsApp gave no limit of new chats', { statusCode: 502 });
+        // a field without a value is null in the answer
+        return Object.fromEntries(Object.entries(cap).filter(([, value]) => value !== null));
+    };
+    return {
+        type: 'md',
+        ws,
+        ev,
+        authState: { creds, keys },
+        signalRepository,
+        get user() {
+            return authState.creds.me;
+        },
+        generateMessageTag,
+        query,
+        waitForMessage,
+        waitForSocketOpen,
+        sendRawMessage,
+        sendNode,
+        logout,
+        end,
+        connect,
+        disconnect,
+        destroy,
+        /** Where the socket is in its life. `sock.status` reads the same value. */
+        getStatus: () => status,
+        registerSocketEndHandler,
+        registerConnectionEndHandler,
+        onUnexpectedError,
+        uploadPreKeys,
+        uploadPreKeysToServerIfRequired,
+        digestKeyBundle,
+        rotateSignedPreKey,
+        // Media routing: per-socket `media_conn`-derived host so
+        // any layer above can route its downloads / uploads through the
+        // shard WhatsApp assigned this connection.
+        refreshMediaConn,
+        getMediaHost,
+        requestPairingCode,
+        updateServerTimeOffset,
+        sendUnifiedSession,
+        wamBuffer: publicWAMBuffer,
+        /** Waits for the connection to WA to reach a state */
+        waitForConnectionUpdate: bindWaitForConnectionUpdate(ev),
+        sendWAMBuffer,
+        executeUSyncQuery,
+        onWhatsApp,
+        learnLIDMappings,
+        fetchAccountReachoutTimelock,
+        fetchNewChatMessageCap,
+        fetchNewChatThreadCap
+    };
+};
+/**
+ * map the websocket error to the right type
+ * so it can be retried by the caller
+ * */
+function mapWebSocketError(handler) {
+    return (error) => {
+        handler(new Boom(`WebSocket Error (${error?.message})`, { statusCode: getCodeFromWSError(error), data: error }));
+    };
+}

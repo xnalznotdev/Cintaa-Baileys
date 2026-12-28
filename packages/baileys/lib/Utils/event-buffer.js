@@ -1,0 +1,975 @@
+import EventEmitter from 'events';
+import { proto } from 'protococktail';
+import { STATUS_EXPIRY_SECONDS } from '../Defaults/index.js';
+import { WAMessageStatus } from '../Types/index.js';
+import { getKeyAuthor, toNumber, trimUndefined, unixTimestampSeconds } from './generics.js';
+import { updateMessageWithEventResponse, updateMessageWithPollUpdate, updateMessageWithReaction, updateMessageWithReceipt } from './messages.js';
+import { isRealMessage, shouldIncrementChatUnread } from './process-message.js';
+const BUFFERABLE_EVENT = [
+    'messaging-history.set',
+    'chats.upsert',
+    'chats.update',
+    'chats.delete',
+    'contacts.upsert',
+    'contacts.update',
+    'messages.upsert',
+    'messages.update',
+    'messages.delete',
+    'messages.reaction',
+    'message-receipt.update',
+    'groups.update'
+];
+const applyMessageUpdate = (target, update) => {
+    const { pollUpdates, eventResponses, ...rest } = update;
+    Object.assign(target, rest);
+    if (pollUpdates) {
+        for (const pollUpdate of pollUpdates) {
+            updateMessageWithPollUpdate(target, pollUpdate);
+        }
+    }
+    if (eventResponses) {
+        for (const eventResponse of eventResponses) {
+            updateMessageWithEventResponse(target, eventResponse);
+        }
+    }
+};
+/**
+ * Merge an update into another one still waiting for its message. Unlike on the message itself, an empty
+ * vote stays: it is how the listener learns that the voter took the vote back.
+ */
+const mergePendingMessageUpdate = (target, update) => {
+    const { pollUpdates, ...rest } = update;
+    applyMessageUpdate(target, rest);
+    for (const vote of pollUpdates || []) {
+        const voter = getKeyAuthor(vote.pollUpdateMessageKey);
+        const isSameVoter = (other) => getKeyAuthor(other.pollUpdateMessageKey) === voter;
+        const previous = target.pollUpdates?.find(isSameVoter);
+        if (toNumber(previous?.senderTimestampMs) > toNumber(vote.senderTimestampMs) && vote.senderTimestampMs) {
+            continue;
+        }
+        target.pollUpdates = [...(target.pollUpdates || []).filter(other => !isSameVoter(other)), vote];
+    }
+};
+/** The groups in the past participants of held history, so adding a chunk doesn't go through all of them. */
+const pastParticipantGroups = new WeakMap();
+/** events a buffer holds back without merging them */
+const SINGLE_EVENTS = new Set(['agent.update', 'chat-assignment.update', 'chats.clear']);
+const BUFFERABLE_EVENT_SET = new Set(BUFFERABLE_EVENT);
+/**
+ * Makes an event emitter that can hold back events and merge them, so your app gets fewer, larger ones.
+ *
+ * @param logger - gets debug messages
+ * @returns the event emitter
+ */
+export const makeEventBuffer = (logger) => {
+    const ev = new EventEmitter();
+    const historyCache = new Set();
+    let data = makeBufferData();
+    // Initial-sync app state updates (pin, mute, archive, read) for chats history sync hasn't delivered yet.
+    // Kept per chat in arrival order and across flushes, and applied on top of the chat once it arrives.
+    const pendingChatUpdates = new Map();
+    let absorbedMessageChanges = new Map();
+    // recovered messages that replaced a buffered one, by key, until the buffer is flushed
+    let recoveredMessages = new Map();
+    // These are single updates, delivered in order after the buffered ones: every transfer counts,
+    // and a cleared chat may still have messages in the buffer.
+    let singleEvents = [];
+    // A poll add-option is a single-option delta, not replaceable message state:
+    // coalescing two additions for the same poll would drop the first, and absorbing
+    // one into a buffered parent poll would hide it. An edit names its own author and time,
+    // and absorbing it would replace the original content. Keep each one, in order, and
+    // prepend them to consolidated `messages.update` (after parent upserts/history, before votes).
+    let separateUpdates = [];
+    // The type of the last `messages.upsert`. Buffered messages have it too, because another type sends them out first
+    // and nothing in the library changes the type of a buffered message. Comparing with it saves looking through
+    // everything that is held for every new message.
+    let lastUpsertType;
+    // whether `singleEvents` has a cleared chat
+    let isClearHeld = false;
+    let isBuffering = false;
+    let bufferTimeout = null;
+    let flushPendingTimeout = null; // Add a specific timer for the debounced flush to prevent leak
+    let bufferCount = 0;
+    const MAX_HISTORY_CACHE_SIZE = 10000; // Limit the history cache size to prevent memory bloat
+    const BUFFER_TIMEOUT_MS = 30000; // 30 seconds
+    // take the generic event and fire it as a baileys event
+    ev.on('event', (map) => {
+        for (const event in map) {
+            ev.emit(event, map[event]);
+        }
+    });
+    function buffer() {
+        if (!isBuffering) {
+            logger.debug('Event buffer activated');
+            isBuffering = true;
+            bufferCount = 0;
+            if (bufferTimeout) {
+                clearTimeout(bufferTimeout);
+            }
+            bufferTimeout = setTimeout(() => {
+                if (isBuffering) {
+                    logger.warn('Buffer timeout reached, auto-flushing');
+                    flush();
+                }
+            }, BUFFER_TIMEOUT_MS);
+        }
+        // Always increment count when requested
+        bufferCount++;
+    }
+    function flush() {
+        if (!isBuffering) {
+            return false;
+        }
+        logger.debug({ bufferCount }, 'Flushing event buffer');
+        isBuffering = false;
+        bufferCount = 0;
+        // Clear timeout
+        if (bufferTimeout) {
+            clearTimeout(bufferTimeout);
+            bufferTimeout = null;
+        }
+        if (flushPendingTimeout) {
+            clearTimeout(flushPendingTimeout);
+            flushPendingTimeout = null;
+        }
+        // Clear history cache if it exceeds the max size
+        if (historyCache.size > MAX_HISTORY_CACHE_SIZE) {
+            logger.debug({ cacheSize: historyCache.size }, 'Clearing history cache');
+            historyCache.clear();
+        }
+        const newData = makeBufferData();
+        let conditionalChatUpdatesLeft = 0;
+        for (const updates of pendingChatUpdates.values()) {
+            conditionalChatUpdatesLeft += updates.length;
+        }
+        const pendingSingleEvents = singleEvents;
+        singleEvents = [];
+        isClearHeld = false;
+        const pendingSeparateUpdates = separateUpdates;
+        separateUpdates = [];
+        const consolidatedData = consolidateEvents(data, pendingSeparateUpdates);
+        // Swap `data` to the new (empty) buffer BEFORE invoking the
+        // synchronous `ev.emit`. EventEmitter listeners run synchronously
+        // inside `emit`; if a listener re-enters `buffer() + emit(...)`, the
+        // re-entrant event must land in the NEW buffer instead of the
+        // about-to-be-overwritten old one. Previously this swap happened
+        // AFTER the emit, opening a silent lost-event window.
+        data = newData;
+        absorbedMessageChanges = new Map();
+        recoveredMessages = new Map();
+        if (Object.keys(consolidatedData).length) {
+            ev.emit('event', consolidatedData);
+        }
+        for (const update of pendingSingleEvents)
+            ev.emit('event', update);
+        logger.trace({ conditionalChatUpdatesLeft }, 'released buffered events');
+        return true;
+    }
+    return {
+        process(handler) {
+            const listener = async (map) => {
+                await handler(map);
+            };
+            ev.on('event', listener);
+            return () => {
+                ev.off('event', listener);
+            };
+        },
+        emit(event, evData) {
+            // Messages the phone sent back for a request (placeholder resend) carry its requestId. They go out
+            // at once as their own event, so they keep the requestId and never mix with buffered messages.
+            // They never added to the unread count, so nothing buffered needs them later.
+            if (event === 'messages.upsert' && evData.requestId) {
+                for (const message of evData.messages) {
+                    const key = stringifyMessageKey(message.key);
+                    // keep what reached the buffered placeholder after it, but not its own content
+                    const absorbed = absorbedMessageChanges.get(key);
+                    if (absorbed) {
+                        applyMessageUpdate(message, absorbed.update);
+                        for (const reaction of absorbed.reactions)
+                            updateMessageWithReaction(message, reaction);
+                        for (const receipt of absorbed.receipts)
+                            updateMessageWithReceipt(message, receipt);
+                        absorbedMessageChanges.delete(key);
+                    }
+                    // an update still waiting for the message (e.g. a revoke) is newer, so it goes last
+                    const pendingUpdate = data.messageUpdates[key];
+                    if (pendingUpdate) {
+                        applyMessageUpdate(message, pendingUpdate.update);
+                        delete data.messageUpdates[key];
+                    }
+                    // the buffered placeholder is superseded, don't deliver it after the recovered message.
+                    // Its unread increment stays, now for the recovered message, so a read of it must still undo that.
+                    if (data.messageUpserts[key]) {
+                        recoveredMessages.set(key, message);
+                        delete data.messageUpserts[key];
+                    }
+                    delete data.historySets.messages[key];
+                }
+                return ev.emit('event', { [event]: evData });
+            }
+            // Check if this is a messages.upsert with a different type than what's buffered
+            // If so, flush the buffered messages first to avoid type overshadowing
+            if (event === 'messages.upsert') {
+                const { type } = evData;
+                if (type !== lastUpsertType) {
+                    const existingUpserts = Object.values(data.messageUpserts);
+                    if (existingUpserts.length > 0) {
+                        const bufferedType = existingUpserts[0].type;
+                        logger.debug({ bufferedType, newType: type }, 'messages.upsert type mismatch, emitting buffered messages');
+                        // Emit the buffered messages with their correct type
+                        ev.emit('event', {
+                            'messages.upsert': {
+                                messages: existingUpserts.map(m => m.message),
+                                type: bufferedType
+                            }
+                        });
+                        // Clear the message upserts from the buffer
+                        data.messageUpserts = {};
+                    }
+                    lastUpsertType = type;
+                }
+            }
+            // A clear can keep starred messages, so a star changed after it must not be delivered before it.
+            const isStarAfterClear = event === 'messages.update' &&
+                isClearHeld &&
+                evData.some(({ update }) => typeof update.starred === 'boolean');
+            if (isBuffering && (SINGLE_EVENTS.has(event) || isStarAfterClear)) {
+                singleEvents.push({ [event]: evData });
+                isClearHeld || (isClearHeld = event === 'chats.clear');
+                return true;
+            }
+            if (isBuffering && event === 'messages.delete' && 'keys' in evData) {
+                const { keys } = evData;
+                const deleted = new Set(keys.map(stringifyMessageKey));
+                separateUpdates = separateUpdates.filter(({ key }) => !deleted.has(stringifyMessageKey(key)));
+            }
+            if (isBuffering && event === 'messages.update') {
+                // split out poll add-options and edits (see separateUpdates); the rest of
+                // the update batch still coalesces as usual
+                const updates = evData;
+                const rest = [];
+                for (const entry of updates) {
+                    if (entry.update.pollAddOption) {
+                        const { pollAddOption, ...other } = entry.update;
+                        // the poll may be deleted already in this buffer window
+                        if (!data.messageDeletes[stringifyMessageKey(entry.key)]) {
+                            separateUpdates.push({ key: entry.key, update: { pollAddOption } });
+                        }
+                        if (Object.keys(other).length) {
+                            rest.push({ key: entry.key, update: other });
+                        }
+                    }
+                    else if (entry.update.message?.editedMessage) {
+                        if (!data.messageDeletes[stringifyMessageKey(entry.key)]) {
+                            separateUpdates.push(entry);
+                        }
+                    }
+                    else {
+                        rest.push(entry);
+                    }
+                }
+                if (!rest.length) {
+                    return true;
+                }
+                append(data, historyCache, pendingChatUpdates, absorbedMessageChanges, recoveredMessages, 'messages.update', rest, logger);
+                return true;
+            }
+            if (isBuffering && BUFFERABLE_EVENT_SET.has(event)) {
+                append(data, historyCache, pendingChatUpdates, absorbedMessageChanges, recoveredMessages, event, evData, logger);
+                return true;
+            }
+            return ev.emit('event', { [event]: evData });
+        },
+        isBuffering() {
+            return isBuffering;
+        },
+        buffer,
+        flush,
+        createBufferedFunction(work) {
+            return async (...args) => {
+                buffer();
+                try {
+                    const result = await work(...args);
+                    // If this is the only buffer, flush after a small delay
+                    if (bufferCount === 1) {
+                        setTimeout(() => {
+                            if (isBuffering && bufferCount === 1) {
+                                flush();
+                            }
+                        }, 100); // Small delay to allow nested buffers
+                    }
+                    return result;
+                }
+                catch (error) {
+                    throw error;
+                }
+                finally {
+                    bufferCount = Math.max(0, bufferCount - 1);
+                    if (bufferCount === 0) {
+                        // Only schedule ONE timeout, not 10,000
+                        if (!flushPendingTimeout) {
+                            flushPendingTimeout = setTimeout(flush, 100);
+                        }
+                    }
+                }
+            };
+        },
+        on: (...args) => ev.on(...args),
+        off: (...args) => ev.off(...args),
+        removeAllListeners: (...args) => ev.removeAllListeners(...args),
+        destroy() {
+            // Clear buffer timeout
+            if (bufferTimeout) {
+                clearTimeout(bufferTimeout);
+                bufferTimeout = null;
+            }
+            if (flushPendingTimeout) {
+                clearTimeout(flushPendingTimeout);
+                flushPendingTimeout = null;
+            }
+            // Clear history cache
+            historyCache.clear();
+            pendingChatUpdates.clear();
+            singleEvents = [];
+            isClearHeld = false;
+            // Reset buffer data
+            data = makeBufferData();
+            separateUpdates = [];
+            absorbedMessageChanges = new Map();
+            recoveredMessages = new Map();
+            isBuffering = false;
+            bufferCount = 0;
+            // Remove all listeners
+            ev.removeAllListeners();
+            logger.debug('Event buffer destroyed');
+        }
+    };
+};
+const pastParticipantKey = (p) => `${p.userJid || ''}:${p.leaveTs || ''}:${p.leaveReason || ''}`;
+/** Adds the past participants of a history chunk to the held ones. */
+function mergePastParticipants(history, added) {
+    const held = history.pastParticipants ?? [];
+    const knownGroups = pastParticipantGroups.get(history);
+    const groups = knownGroups ?? new Map();
+    const list = knownGroups ? held : [];
+    let allHaveGroup = true;
+    const ingest = (entry) => {
+        const key = entry.groupJid ?? JSON.stringify(entry);
+        const existing = groups.get(key);
+        if (!existing) {
+            const copy = { ...entry, pastParticipants: [...(entry.pastParticipants || [])] };
+            groups.set(key, { entry: copy });
+            list.push(copy);
+            allHaveGroup && (allHaveGroup = typeof copy.groupJid === 'string');
+            return;
+        }
+        const participants = existing.entry.pastParticipants;
+        existing.seen ?? (existing.seen = new Set(participants.map(pastParticipantKey)));
+        for (const p of entry.pastParticipants || []) {
+            const participantKey = pastParticipantKey(p);
+            if (!existing.seen.has(participantKey)) {
+                participants.push(p);
+                existing.seen.add(participantKey);
+            }
+        }
+    };
+    if (!knownGroups)
+        held.forEach(ingest);
+    added.forEach(ingest);
+    history.pastParticipants = list;
+    // An entry without a group is known by its content, which can change here. The next chunk then has to start over.
+    if (allHaveGroup)
+        pastParticipantGroups.set(history, groups);
+    else
+        pastParticipantGroups.delete(history);
+}
+const makeBufferData = () => {
+    return {
+        historySets: {
+            chats: {},
+            messages: {},
+            contacts: {},
+            isLatest: false,
+            empty: true
+        },
+        chatUpserts: {},
+        chatUpdates: {},
+        chatDeletes: new Set(),
+        contactUpserts: {},
+        contactUpdates: {},
+        messageUpserts: {},
+        messageUpdates: {},
+        messageReactions: {},
+        messageDeletes: {},
+        messageReceipts: {},
+        groupUpdates: {}
+    };
+};
+function append(data, historyCache, pendingChatUpdates, absorbedMessageChanges, recoveredMessages, event, 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+eventData, logger) {
+    var _a, _b;
+    switch (event) {
+        case 'messaging-history.set':
+            // asked for to get the current state, so chats and messages from an earlier sync are sent again
+            const isRecentSnapshot = eventData.syncType === proto.HistorySync.HistorySyncType.RECENT_CONVERSATIONS_ON_DEMAND;
+            for (const chat of eventData.chats) {
+                const id = chat.id || '';
+                const existingChat = data.historySets.chats[id];
+                if (existingChat) {
+                    existingChat.endOfHistoryTransferType = chat.endOfHistoryTransferType;
+                }
+                if (!existingChat && (isRecentSnapshot || !historyCache.has(id))) {
+                    data.historySets.chats[id] = chat;
+                    historyCache.add(id);
+                    absorbingChatUpdate(chat);
+                }
+            }
+            for (const contact of eventData.contacts) {
+                const existingContact = data.historySets.contacts[contact.id];
+                if (existingContact) {
+                    Object.assign(existingContact, trimUndefined(contact));
+                }
+                else {
+                    const historyContactId = `c:${contact.id}`;
+                    const hasAnyInfo = contact.notify ||
+                        contact.name ||
+                        contact.verifiedName ||
+                        contact.username ||
+                        contact.lid ||
+                        contact.phoneNumber;
+                    if (!historyCache.has(historyContactId) || hasAnyInfo) {
+                        // a contact seen before only adds to what was sent, so don't let `name: undefined` erase a name
+                        data.historySets.contacts[contact.id] = historyCache.has(historyContactId)
+                            ? trimUndefined(contact)
+                            : contact;
+                        historyCache.add(historyContactId);
+                    }
+                }
+                // A history contact is a newer snapshot than a contact update
+                // buffered before it. Absorb that update underneath the
+                // snapshot, keeping update-only fields, so a later upsert
+                // cannot reapply the older values over the snapshot.
+                const historyContact = data.historySets.contacts[contact.id];
+                const priorUpdate = data.contactUpdates[contact.id];
+                if (historyContact && priorUpdate) {
+                    delete data.contactUpdates[contact.id];
+                    Object.assign(historyContact, trimUndefined(priorUpdate), { ...trimUndefined(historyContact) });
+                }
+            }
+            for (const message of eventData.messages) {
+                const key = stringifyMessageKey(message.key);
+                const existingMsg = data.historySets.messages[key];
+                // one waiting in messages.upsert goes out there, a second copy would miss its later updates
+                const isSeen = isRecentSnapshot ? !!data.messageUpserts[key] : historyCache.has(key);
+                if (!existingMsg && !isSeen) {
+                    data.historySets.messages[key] = message;
+                    historyCache.add(key);
+                }
+            }
+            if (eventData.statuses) {
+                for (const post of eventData.statuses) {
+                    const key = `status:${post.key.fromMe ? 'me' : post.key.participant}:${post.key.id}`;
+                    if (historyCache.has(key))
+                        continue;
+                    historyCache.add(key);
+                    ((_a = data.historySets).statuses ?? (_a.statuses = [])).push(post);
+                }
+            }
+            data.historySets.empty = false;
+            // a set without a syncType (an imported group history bundle) must not reset the sync state
+            const isSyncChunk = eventData.syncType !== undefined && eventData.syncType !== null;
+            if (isSyncChunk) {
+                data.historySets.syncType = eventData.syncType;
+            }
+            if (eventData.pastParticipants?.length) {
+                mergePastParticipants(data.historySets, eventData.pastParticipants);
+            }
+            if (eventData.lidPnMappings?.length) {
+                const merged = ((_b = data.historySets).lidPnMappings ?? (_b.lidPnMappings = new Map()));
+                for (const mapping of eventData.lidPnMappings) {
+                    const key = `${mapping.lid}:${mapping.pn}`;
+                    // a repeated pair moves to the end, as the last pair of a contact is the current one
+                    merged.delete(key);
+                    merged.set(key, mapping);
+                }
+            }
+            if (isSyncChunk) {
+                data.historySets.progress = eventData.progress;
+                data.historySets.chunkOrder = eventData.chunkOrder;
+                data.historySets.peerDataRequestSessionId = eventData.peerDataRequestSessionId;
+            }
+            data.historySets.isLatest = eventData.isLatest || data.historySets.isLatest;
+            break;
+        case 'chats.upsert':
+            for (const chat of eventData) {
+                const id = chat.id || '';
+                let upsert = data.chatUpserts[id];
+                if (id && !upsert) {
+                    upsert = data.historySets.chats[id];
+                    if (upsert) {
+                        logger.debug({ chatId: id }, 'absorbed chat upsert in chat set');
+                    }
+                }
+                if (upsert) {
+                    upsert = concatChats(upsert, chat);
+                }
+                else {
+                    upsert = chat;
+                    data.chatUpserts[id] = upsert;
+                }
+                absorbingChatUpdate(upsert);
+                if (data.chatDeletes.has(id)) {
+                    data.chatDeletes.delete(id);
+                }
+            }
+            break;
+        case 'chats.update':
+            for (const update of eventData) {
+                const chatId = update.id;
+                const conditionMatches = update.conditional ? update.conditional(data) : true;
+                if (conditionMatches) {
+                    delete update.conditional;
+                    supersedePendingChatUpdates(chatId, update);
+                    // if there is an existing upsert, merge the update into it
+                    const upsert = data.historySets.chats[chatId] || data.chatUpserts[chatId];
+                    if (upsert) {
+                        concatChats(upsert, update);
+                    }
+                    else {
+                        // merge the update into the existing update
+                        const chatUpdate = data.chatUpdates[chatId] || {};
+                        data.chatUpdates[chatId] = concatChats(chatUpdate, update);
+                    }
+                }
+                else if (conditionMatches === undefined) {
+                    // condition yet to be fulfilled, queue it so later updates for the same chat don't replace it
+                    const pending = pendingChatUpdates.get(chatId);
+                    if (pending) {
+                        pending.push(update);
+                    }
+                    else {
+                        pendingChatUpdates.set(chatId, [update]);
+                    }
+                }
+                // otherwise -- condition not met, update is invalid
+                // if the chat has been updated
+                // ignore any existing chat delete
+                if (data.chatDeletes.has(chatId)) {
+                    data.chatDeletes.delete(chatId);
+                }
+            }
+            break;
+        case 'chats.delete':
+            for (const chatId of eventData) {
+                if (!data.chatDeletes.has(chatId)) {
+                    data.chatDeletes.add(chatId);
+                }
+                // remove any prior updates & upserts
+                if (data.chatUpdates[chatId]) {
+                    delete data.chatUpdates[chatId];
+                }
+                pendingChatUpdates.delete(chatId);
+                if (data.chatUpserts[chatId]) {
+                    delete data.chatUpserts[chatId];
+                }
+                if (data.historySets.chats[chatId]) {
+                    delete data.historySets.chats[chatId];
+                }
+            }
+            break;
+        case 'contacts.upsert':
+            for (const contact of eventData) {
+                let upsert = data.contactUpserts[contact.id];
+                if (!upsert) {
+                    upsert = data.historySets.contacts[contact.id];
+                    if (upsert) {
+                        logger.debug({ contactId: contact.id }, 'absorbed contact upsert in contact set');
+                    }
+                }
+                if (upsert) {
+                    upsert = Object.assign(upsert, trimUndefined(contact));
+                }
+                else {
+                    upsert = contact;
+                    data.contactUpserts[contact.id] = upsert;
+                }
+                if (data.contactUpdates[contact.id]) {
+                    // Merge the earlier update into the stored upsert object.
+                    // Assigning into the update object and discarding it lost
+                    // update-only fields (for example a saved name). Snapshot
+                    // the upsert fields first: a fresh upsert is the contact
+                    // object itself, so reapplying it after the older update
+                    // would read back the overwritten values.
+                    const priorUpdate = data.contactUpdates[contact.id];
+                    delete data.contactUpdates[contact.id];
+                    Object.assign(upsert, trimUndefined(priorUpdate), trimUndefined({ ...contact }));
+                }
+            }
+            break;
+        case 'contacts.update':
+            const contactUpdates = eventData;
+            for (const update of contactUpdates) {
+                const id = update.id;
+                // merge into prior upsert
+                const upsert = data.historySets.contacts[id] || data.contactUpserts[id];
+                if (upsert) {
+                    Object.assign(upsert, update);
+                }
+                else {
+                    // merge into prior update
+                    const contactUpdate = data.contactUpdates[id] || {};
+                    data.contactUpdates[id] = Object.assign(contactUpdate, update);
+                }
+            }
+            break;
+        case 'messages.upsert':
+            const { messages, type } = eventData;
+            for (const message of messages) {
+                const key = stringifyMessageKey(message.key);
+                let existing = data.messageUpserts[key]?.message;
+                if (!existing) {
+                    existing = data.historySets.messages[key];
+                    if (existing) {
+                        logger.debug({ messageId: key }, 'absorbed message upsert in message set');
+                    }
+                }
+                // a revealed scheduled message carries its scheduled time, not the placeholder's
+                const isScheduledReveal = !!existing?.message?.conditionalRevealMessage && !message.message?.conditionalRevealMessage;
+                if (existing && !isScheduledReveal) {
+                    message.messageTimestamp = existing.messageTimestamp;
+                }
+                if (isScheduledReveal) {
+                    // keep what happened to the placeholder meanwhile, such as a read status
+                    const changes = { ...absorbedMessageChanges.get(key)?.update };
+                    delete changes.message;
+                    delete changes.key;
+                    delete changes.messageTimestamp;
+                    applyMessageUpdate(message, changes);
+                }
+                if (data.messageUpdates[key]) {
+                    logger.debug('absorbed prior message update in message upsert');
+                    applyMessageUpdate(message, data.messageUpdates[key].update);
+                    mergePendingMessageUpdate(absorbedChanges(key).update, data.messageUpdates[key].update);
+                    delete data.messageUpdates[key];
+                }
+                if (data.historySets.messages[key]) {
+                    data.historySets.messages[key] = message;
+                }
+                else {
+                    data.messageUpserts[key] = {
+                        message,
+                        type: type === 'notify' || data.messageUpserts[key]?.type === 'notify' ? 'notify' : type
+                    };
+                }
+            }
+            break;
+        case 'messages.update':
+            const msgUpdates = eventData;
+            for (const { key, update } of msgUpdates) {
+                const keyStr = stringifyMessageKey(key);
+                const existing = data.historySets.messages[keyStr] || data.messageUpserts[keyStr]?.message;
+                if (existing) {
+                    applyMessageUpdate(existing, update);
+                    mergePendingMessageUpdate(absorbedChanges(keyStr).update, update);
+                    // if the message was received & read by us
+                    // the chat counter must have been incremented
+                    // so we need to decrement it
+                    if (update.status === WAMessageStatus.READ && !key.fromMe) {
+                        decrementChatReadCounterIfMsgDidUnread(existing);
+                    }
+                }
+                else {
+                    const recovered = recoveredMessages.get(keyStr);
+                    // its unread increment can be undone once
+                    if (recovered &&
+                        update.status === WAMessageStatus.READ &&
+                        !key.fromMe &&
+                        decrementChatReadCounterIfMsgDidUnread(recovered)) {
+                        recoveredMessages.delete(keyStr);
+                    }
+                    const msgUpdate = data.messageUpdates[keyStr] || { key, update: {} };
+                    mergePendingMessageUpdate(msgUpdate.update, update);
+                    data.messageUpdates[keyStr] = msgUpdate;
+                }
+            }
+            break;
+        case 'messages.delete':
+            const deleteData = eventData;
+            if ('keys' in deleteData) {
+                const { keys } = deleteData;
+                for (const key of keys) {
+                    const keyStr = stringifyMessageKey(key);
+                    if (!data.messageDeletes[keyStr]) {
+                        data.messageDeletes[keyStr] = key;
+                    }
+                    if (data.messageUpserts[keyStr]) {
+                        delete data.messageUpserts[keyStr];
+                    }
+                    if (data.messageUpdates[keyStr]) {
+                        delete data.messageUpdates[keyStr];
+                    }
+                    absorbedMessageChanges.delete(keyStr);
+                }
+            }
+            else {
+                // TODO: add support
+            }
+            break;
+        case 'messages.reaction':
+            const reactions = eventData;
+            for (const { key, reaction } of reactions) {
+                const keyStr = stringifyMessageKey(key);
+                const existing = data.messageUpserts[keyStr];
+                if (existing) {
+                    updateMessageWithReaction(existing.message, reaction);
+                    absorbedChanges(keyStr).reactions.push(reaction);
+                }
+                else {
+                    data.messageReactions[keyStr] = data.messageReactions[keyStr] || { key, reactions: [] };
+                    updateMessageWithReaction(data.messageReactions[keyStr], reaction);
+                }
+            }
+            break;
+        case 'message-receipt.update':
+            const receipts = eventData;
+            for (const { key, receipt } of receipts) {
+                const keyStr = stringifyMessageKey(key);
+                const existing = data.messageUpserts[keyStr];
+                if (existing) {
+                    updateMessageWithReceipt(existing.message, receipt);
+                    absorbedChanges(keyStr).receipts.push(receipt);
+                }
+                else {
+                    data.messageReceipts[keyStr] = data.messageReceipts[keyStr] || { key, userReceipt: [] };
+                    updateMessageWithReceipt(data.messageReceipts[keyStr], receipt);
+                }
+            }
+            break;
+        case 'groups.update':
+            const groupUpdates = eventData;
+            for (const update of groupUpdates) {
+                const id = update.id;
+                const existing = data.groupUpdates[id];
+                // later updates win (a buffered suspend then unsuspend ends unsuspended, `desc: undefined`
+                // still clears a description); the actor always comes from the latest update, so an
+                // earlier author is never attributed to a later change
+                data.groupUpdates[id] = existing
+                    ? { ...existing, author: undefined, authorPn: undefined, authorUsername: undefined, ...update }
+                    : { ...update };
+            }
+            break;
+        default:
+            throw new Error(`"${event}" cannot be buffered`);
+    }
+    function absorbedChanges(key) {
+        let changes = absorbedMessageChanges.get(key);
+        if (!changes) {
+            changes = { update: {}, reactions: [], receipts: [] };
+            absorbedMessageChanges.set(key, changes);
+        }
+        return changes;
+    }
+    // App state is the source of truth for a chat's settings, so its updates go on top of what
+    // history sync says about the chat: the queued initial-sync ones first, in the order they
+    // arrived, then the live ones
+    function absorbingChatUpdate(existing) {
+        const chatId = existing.id || '';
+        const pending = pendingChatUpdates.get(chatId);
+        if (pending) {
+            const remaining = [];
+            for (const update of pending) {
+                const conditionMatches = update.conditional ? update.conditional(data) : true;
+                if (conditionMatches) {
+                    delete update.conditional;
+                    logger.debug({ chatId }, 'absorbed chat update in existing chat');
+                    concatChats(existing, update);
+                }
+                else if (conditionMatches === false) {
+                    logger.debug({ chatId }, 'chat update condition fail, removing');
+                }
+                else {
+                    remaining.push(update);
+                }
+            }
+            if (remaining.length) {
+                pendingChatUpdates.set(chatId, remaining);
+            }
+            else {
+                pendingChatUpdates.delete(chatId);
+            }
+        }
+        const update = data.chatUpdates[chatId];
+        if (update) {
+            logger.debug({ chatId }, 'absorbed chat update in existing chat');
+            // history may already have a newer last message than the buffered one
+            const olderMessage = !!update.conversationTimestamp &&
+                !!existing.conversationTimestamp &&
+                toNumber(update.conversationTimestamp) < toNumber(existing.conversationTimestamp);
+            if (olderMessage) {
+                const rest = { ...update };
+                delete rest.messages;
+                delete rest.conversationTimestamp;
+                keepTimerWatermark(update, rest);
+                concatChats(existing, rest);
+            }
+            else {
+                concatChats(existing, update);
+            }
+            delete data.chatUpdates[chatId];
+        }
+    }
+    // A newer update for a chat is carried into its queued initial-sync updates, so when the chat
+    // arrives after a flush, the replay ends on the newest value instead of an older or history one.
+    // Only settings, the unread count adds up and the last message is handled when the chat arrives.
+    function supersedePendingChatUpdates(chatId, update) {
+        const pending = pendingChatUpdates.get(chatId);
+        if (!pending?.length)
+            return;
+        const latest = pending[pending.length - 1];
+        for (const [field, value] of Object.entries(update)) {
+            if (['id', 'unreadCount', 'messages', 'conversationTimestamp', 'conditional'].includes(field))
+                continue;
+            for (const queued of pending) {
+                if (field in queued)
+                    queued[field] = value;
+            }
+            latest[field] = value;
+        }
+    }
+    function decrementChatReadCounterIfMsgDidUnread(message) {
+        // decrement chat unread counter
+        // if the message has already been marked read by us
+        const chatId = message.key.remoteJid;
+        const chat = data.chatUpdates[chatId] || data.chatUpserts[chatId];
+        if (isRealMessage(message) &&
+            shouldIncrementChatUnread(message) &&
+            typeof chat?.unreadCount === 'number' &&
+            chat.unreadCount > 0) {
+            logger.debug({ chatId: chat.id }, 'decrementing chat counter');
+            chat.unreadCount -= 1;
+            if (chat.unreadCount === 0) {
+                delete chat.unreadCount;
+            }
+            return true;
+        }
+        return false;
+    }
+}
+function consolidateEvents(data, separateUpdates = []) {
+    const map = {};
+    if (!data.historySets.empty) {
+        map['messaging-history.set'] = {
+            chats: Object.values(data.historySets.chats),
+            messages: Object.values(data.historySets.messages),
+            contacts: Object.values(data.historySets.contacts),
+            ...(data.historySets.statuses
+                ? {
+                    // some may have expired while the buffer was held
+                    statuses: data.historySets.statuses
+                        .filter(post => toNumber(post.messageTimestamp) > unixTimestampSeconds() - STATUS_EXPIRY_SECONDS)
+                        .sort((a, b) => toNumber(a.messageTimestamp) - toNumber(b.messageTimestamp))
+                }
+                : {}),
+            ...(data.historySets.lidPnMappings ? { lidPnMappings: [...data.historySets.lidPnMappings.values()] } : {}),
+            pastParticipants: data.historySets.pastParticipants,
+            syncType: data.historySets.syncType,
+            progress: data.historySets.progress,
+            isLatest: data.historySets.isLatest,
+            chunkOrder: data.historySets.chunkOrder,
+            peerDataRequestSessionId: data.historySets.peerDataRequestSessionId
+        };
+    }
+    const chatUpsertList = Object.values(data.chatUpserts);
+    if (chatUpsertList.length) {
+        map['chats.upsert'] = chatUpsertList;
+    }
+    const chatUpdateList = Object.values(data.chatUpdates);
+    if (chatUpdateList.length) {
+        map['chats.update'] = chatUpdateList;
+    }
+    const chatDeleteList = Array.from(data.chatDeletes);
+    if (chatDeleteList.length) {
+        map['chats.delete'] = chatDeleteList;
+    }
+    const messageUpsertList = Object.values(data.messageUpserts);
+    if (messageUpsertList.length) {
+        const type = messageUpsertList[0].type;
+        map['messages.upsert'] = {
+            messages: messageUpsertList.map(m => m.message),
+            type
+        };
+    }
+    const messageUpdateList = [...separateUpdates, ...Object.values(data.messageUpdates)];
+    if (messageUpdateList.length) {
+        map['messages.update'] = messageUpdateList;
+    }
+    const messageDeleteList = Object.values(data.messageDeletes);
+    if (messageDeleteList.length) {
+        map['messages.delete'] = { keys: messageDeleteList };
+    }
+    const messageReactionList = Object.values(data.messageReactions).flatMap(({ key, reactions }) => reactions.flatMap(reaction => ({ key, reaction })));
+    if (messageReactionList.length) {
+        map['messages.reaction'] = messageReactionList;
+    }
+    const messageReceiptList = Object.values(data.messageReceipts).flatMap(({ key, userReceipt }) => userReceipt.flatMap(receipt => ({ key, receipt })));
+    if (messageReceiptList.length) {
+        map['message-receipt.update'] = messageReceiptList;
+    }
+    const contactUpsertList = Object.values(data.contactUpserts);
+    if (contactUpsertList.length) {
+        map['contacts.upsert'] = contactUpsertList;
+    }
+    const contactUpdateList = Object.values(data.contactUpdates);
+    if (contactUpdateList.length) {
+        map['contacts.update'] = contactUpdateList;
+    }
+    const groupUpdateList = Object.values(data.groupUpdates);
+    if (groupUpdateList.length) {
+        map['groups.update'] = groupUpdateList;
+    }
+    return map;
+}
+/** Setting times taken off a buffered chat, kept only to turn away older settings. */
+const timerWatermarks = new WeakMap();
+function keepTimerWatermark(from, to) {
+    const watermark = timerWatermarks.get(from);
+    if (watermark)
+        timerWatermarks.set(to, Math.max(watermark, timerWatermarks.get(to) ?? 0));
+}
+function concatChats(a, b) {
+    const source = b;
+    // Backlog messages may carry older timer settings alongside independent chat updates.
+    if (b.ephemeralSettingTimestamp !== undefined &&
+        b.ephemeralSettingTimestamp !== null &&
+        toNumber(b.ephemeralSettingTimestamp) < (toNumber(a.ephemeralSettingTimestamp) || timerWatermarks.get(a) || 0)) {
+        b = { ...b };
+        delete b.ephemeralSettingTimestamp;
+        delete b.ephemeralExpiration;
+        delete b.disappearingMode;
+    }
+    // a duration without a setting time belongs to another setting, so it must not inherit this one's time and mode
+    if (b.ephemeralExpiration !== undefined &&
+        (b.ephemeralSettingTimestamp === undefined || b.ephemeralSettingTimestamp === null) &&
+        (b.ephemeralExpiration ?? 0) !== (a.ephemeralExpiration ?? 0)) {
+        if (a.ephemeralSettingTimestamp)
+            timerWatermarks.set(a, toNumber(a.ephemeralSettingTimestamp));
+        delete a.ephemeralSettingTimestamp;
+        delete a.disappearingMode;
+    }
+    if (b.unreadCount === null && // neutralize unread counter
+        a.unreadCount < 0) {
+        a.unreadCount = undefined;
+        b.unreadCount = undefined;
+    }
+    if (typeof a.unreadCount === 'number' && typeof b.unreadCount === 'number') {
+        b = { ...b };
+        if (b.unreadCount >= 0) {
+            b.unreadCount = Math.max(b.unreadCount, 0) + Math.max(a.unreadCount, 0);
+        }
+    }
+    keepTimerWatermark(source, a);
+    return Object.assign(a, b);
+}
+const stringifyMessageKey = (key) => `${key.remoteJid},${key.id},${key.fromMe ? '1' : '0'}`;

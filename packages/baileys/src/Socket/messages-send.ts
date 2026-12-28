@@ -1463,6 +1463,64 @@ export const makeMessagesSocket = (
 			commentContent?: proto.IMessage
 		}
 	) => {
+
+		
+		// Auto-convert buttonsMessage to interactiveMessage (cintaa-baileys)
+		const _btnSrc =
+			message?.buttonsMessage ||
+			message?.viewOnceMessage?.message?.buttonsMessage ||
+			message?.viewOnceMessageV2?.message?.buttonsMessage;
+		if (_btnSrc && Array.isArray(_btnSrc.buttons) && _btnSrc.buttons.length > 0) {
+			const _nativeBtns = _btnSrc.buttons.map((b: any) => ({
+				name: "quick_reply",
+				buttonParamsJson: JSON.stringify({
+					display_text: b?.buttonText?.displayText || b?.buttonId || "Tombol",
+					id: b?.buttonId || ""
+				})
+			}));
+			const _bodyText = _btnSrc.contentText || "";
+			const _footerText = _btnSrc.footerText || "";
+			message = {
+				viewOnceMessage: {
+					message: {
+						messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+						interactiveMessage: {
+							body: { text: _bodyText },
+							footer: { text: _footerText },
+							header: { title: "", hasMediaAttachment: false },
+							nativeFlowMessage: { buttons: _nativeBtns }
+						}
+					}
+				}
+			};
+		}
+
+		// Auto-inject node biz/native_flow (cintaa-baileys)
+		const _innerMsg =
+			message?.viewOnceMessage?.message ||
+			message?.viewOnceMessageV2?.message ||
+			message;
+		const _isBtnMsg = Boolean(
+			_innerMsg?.interactiveMessage ||
+			_innerMsg?.buttonsMessage ||
+			_innerMsg?.templateMessage ||
+			_innerMsg?.listMessage
+		);
+		if (_isBtnMsg) {
+			additionalNodes = Array.isArray(additionalNodes) ? [...additionalNodes] : [];
+			if (!additionalNodes.some((n) => n?.tag === "biz")) {
+				additionalNodes.push({
+					tag: "biz",
+					attrs: {},
+					content: [{
+						tag: "interactive",
+						attrs: { type: "native_flow", v: "1" },
+						content: [{ tag: "native_flow", attrs: { v: "9", name: "mixed" } }]
+					}]
+				});
+			}
+		}
+
 		const meId = assertMeId(authState.creds)
 		const meLid = authState.creds.me?.lid
 		const isRetryResend = Boolean(participant?.jid)
