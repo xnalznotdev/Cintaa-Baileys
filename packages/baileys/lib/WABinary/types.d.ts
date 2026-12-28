@@ -1,4 +1,4 @@
-import type * as constants from './constants.js';
+import type * as constants from './constants';
 /**
  * A stanza, or a part of one: what WhatsApp and Baileys send each other. Works like an XML element. It is a plain
  * object, so you can save it as it is.

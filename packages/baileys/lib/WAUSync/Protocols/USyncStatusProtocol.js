@@ -1,4 +1,4 @@
-import { assertNodeErrorFree } from '../../WABinary/index.js';
+import { assertNodeErrorFree } from '../../WABinary';
 /** Asks WhatsApp for users' About texts. Add it with `withStatusProtocol()`. */
 export class USyncStatusProtocol {
     constructor() {

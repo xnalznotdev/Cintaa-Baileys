@@ -1,7 +1,7 @@
 import { proto } from 'protococktail';
-import type { KeyPair, NoiseCertificateRoot } from '../Types/index.js';
-import type { BinaryNode } from '../WABinary/index.js';
-import type { ILogger } from './logger.js';
+import type { KeyPair, NoiseCertificateRoot } from '../Types';
+import type { BinaryNode } from '../WABinary';
+import type { ILogger } from './logger';
 /**
  * Kept for people who used it in tests.
  *

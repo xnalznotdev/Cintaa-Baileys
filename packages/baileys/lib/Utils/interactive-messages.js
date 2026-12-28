@@ -1,9 +1,9 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { jidDecode } from '../WABinary/index.js';
-import { buildFormNativeFlow, FORM_NATIVE_FLOW, parseFormAnswers } from './form-message.js';
-import { getFutureProofMessage } from './future-proof-message.js';
-import { buildPaymentButton } from './payment-buttons.js';
+import { jidDecode } from '../WABinary';
+import { buildFormNativeFlow, FORM_NATIVE_FLOW, parseFormAnswers } from './form-message';
+import { getFutureProofMessage } from './future-proof-message';
+import { buildPaymentButton } from './payment-buttons';
 /**
  * Native flow name for a button name, as WA Web maps it
  * (WAWebBizTemplateAndInteractiveMessagesUtils.getNativeFlowNameByButtonName).

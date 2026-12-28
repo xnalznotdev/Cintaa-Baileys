@@ -1,7 +1,7 @@
-import type { USyncQueryProtocol } from '../Types/USync.js';
-import { type BinaryNode } from '../WABinary/index.js';
-import { type USyncAddressingMode } from './Protocols/index.js';
-import { USyncUser } from './USyncUser.js';
+import type { USyncQueryProtocol } from '../Types/USync';
+import { type BinaryNode } from '../WABinary';
+import { type USyncAddressingMode } from './Protocols';
+import { USyncUser } from './USyncUser';
 /** What WhatsApp says about one user. The data of each protocol is under its name. */
 export type USyncQueryResultList = {
     [protocol: string]: unknown;

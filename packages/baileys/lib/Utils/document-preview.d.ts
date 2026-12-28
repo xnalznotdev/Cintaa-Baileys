@@ -1,5 +1,5 @@
 import type { proto } from 'protococktail';
-import type { MessageContentGenerationOptions, WAMediaUpload } from '../Types/index.js';
+import type { MessageContentGenerationOptions, WAMediaUpload } from '../Types';
 type DocumentPreview = Pick<proto.Message.IDocumentMessage, 'jpegThumbnail' | 'thumbnailDirectPath' | 'thumbnailSha256' | 'thumbnailEncSha256' | 'thumbnailWidth' | 'thumbnailHeight'>;
 /**
  * Starts to make the two previews WA Web sends with a PDF (WAWebDocumentUploadEnrichment,

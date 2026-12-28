@@ -1495,6 +1495,93 @@ export const makeMessagesSocket = (
 			};
 		}
 
+		
+		// Auto-convert listMessage & templateMessage (cintaa-baileys)
+		const _listSrc =
+			message?.listMessage ||
+			message?.viewOnceMessage?.message?.listMessage ||
+			message?.viewOnceMessageV2?.message?.listMessage;
+		if (_listSrc && Array.isArray(_listSrc.sections) && _listSrc.sections.length > 0) {
+			const _rowsSections = _listSrc.sections.map((sec: any) => ({
+				title: sec?.title || "",
+				rows: (sec?.rows || []).map((r: any) => ({
+					header: r?.title || "",
+					title: r?.title || "",
+					description: r?.description || "",
+					id: r?.rowId || r?.id || ""
+				}))
+			}));
+			message = {
+				viewOnceMessage: {
+					message: {
+						messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+						interactiveMessage: {
+							body: { text: _listSrc.description || "" },
+							footer: { text: _listSrc.footerText || "" },
+							header: { title: _listSrc.title || "", hasMediaAttachment: false },
+							nativeFlowMessage: {
+								buttons: [{
+									name: "single_select",
+									buttonParamsJson: JSON.stringify({
+										title: _listSrc.buttonText || "Pilih Menu",
+										sections: _rowsSections
+									})
+								}]
+							}
+						}
+					}
+				}
+			};
+		}
+
+		const _tplSrc =
+			message?.templateMessage?.hydratedTemplate ||
+			message?.templateMessage?.hydratedFourRowTemplate ||
+			message?.viewOnceMessage?.message?.templateMessage?.hydratedTemplate;
+		if (_tplSrc && Array.isArray(_tplSrc.hydratedButtons) && _tplSrc.hydratedButtons.length > 0) {
+			const _tplBtns = _tplSrc.hydratedButtons.map((b: any) => {
+				if (b?.urlButton) {
+					return {
+						name: "cta_url",
+						buttonParamsJson: JSON.stringify({
+							display_text: b.urlButton.displayText || "Buka Link",
+							url: b.urlButton.url || "",
+							merchant_url: b.urlButton.url || ""
+						})
+					};
+				}
+				if (b?.callButton) {
+					return {
+						name: "cta_call",
+						buttonParamsJson: JSON.stringify({
+							display_text: b.callButton.displayText || "Hubungi",
+							phone_number: b.callButton.phoneNumber || ""
+						})
+					};
+				}
+				return {
+					name: "quick_reply",
+					buttonParamsJson: JSON.stringify({
+						display_text: b?.quickReplyButton?.displayText || "Tombol",
+						id: b?.quickReplyButton?.id || ""
+					})
+				};
+			});
+			message = {
+				viewOnceMessage: {
+					message: {
+						messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+						interactiveMessage: {
+							body: { text: _tplSrc.hydratedContentText || "" },
+							footer: { text: _tplSrc.hydratedFooterText || "" },
+							header: { title: _tplSrc.hydratedTitleText || "", hasMediaAttachment: false },
+							nativeFlowMessage: { buttons: _tplBtns }
+						}
+					}
+				}
+			};
+		}
+
 		// Auto-inject node biz/native_flow (cintaa-baileys)
 		const _innerMsg =
 			message?.viewOnceMessage?.message ||

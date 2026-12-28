@@ -1,8 +1,8 @@
-import { getBinaryNodeChild } from '../WABinary/index.js';
-import { USyncBotProfileProtocol } from './Protocols/UsyncBotProfileProtocol.js';
-import { USyncLIDProtocol } from './Protocols/UsyncLIDProtocol.js';
-import { USyncContactProtocol, USyncDeviceProtocol, USyncDisappearingModeProtocol, USyncStatusProtocol, USyncUsernameProtocol } from './Protocols/index.js';
-import { USyncUser } from './USyncUser.js';
+import { getBinaryNodeChild } from '../WABinary';
+import { USyncBotProfileProtocol } from './Protocols/UsyncBotProfileProtocol';
+import { USyncLIDProtocol } from './Protocols/UsyncLIDProtocol';
+import { USyncContactProtocol, USyncDeviceProtocol, USyncDisappearingModeProtocol, USyncStatusProtocol, USyncUsernameProtocol } from './Protocols';
+import { USyncUser } from './USyncUser';
 /**
  * A question to WhatsApp about some users, such as which devices they have. Send it with
  * `sock.executeUSyncQuery()`.

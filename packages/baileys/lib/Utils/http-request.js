@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { Readable } from 'stream';
-import { headersForRedirect, toHeaderRecord } from './headers.js';
+import { headersForRedirect, toHeaderRecord } from './headers';
 const MAX_REDIRECTS = 20;
 /** fetch's redirect statuses; a 304 with a Location is not a redirect */
 export const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);

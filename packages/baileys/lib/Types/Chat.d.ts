@@ -1,11 +1,11 @@
 import type { proto } from 'protococktail';
-import type { AccountSettings } from './Auth.js';
+import type { AccountSettings } from './Auth';
 import type { QuickReplyAction } from './Bussines.js';
-import type { BufferedEventData } from './Events.js';
-import type { LabelActionBody } from './Label.js';
-import type { ChatLabelAssociationActionBody } from './LabelAssociation.js';
-import type { MessageLabelAssociationActionBody } from './LabelAssociation.js';
-import type { MinimalMessage, WAMessage, WAMessageKey } from './Message.js';
+import type { BufferedEventData } from './Events';
+import type { LabelActionBody } from './Label';
+import type { ChatLabelAssociationActionBody } from './LabelAssociation';
+import type { MessageLabelAssociationActionBody } from './LabelAssociation';
+import type { MinimalMessage, WAMessage, WAMessageKey } from './Message';
 /** Who can see something: everyone, your contacts, your contacts except some, or nobody. */
 export type WAPrivacyValue = 'all' | 'contacts' | 'contact_blacklist' | 'none';
 /** Who sees when you are online: everyone, or the people who see your last seen. */

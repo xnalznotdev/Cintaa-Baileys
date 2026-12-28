@@ -1,6 +1,6 @@
 import { calculateAgreement, calculateSignature, generateKeyPair, verifySignature } from 'baileys-core';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'crypto';
-import { KEY_BUNDLE_TYPE } from '../Defaults/index.js';
+import { KEY_BUNDLE_TYPE } from '../Defaults';
 export { md5, hkdf } from 'baileys-core';
 // insure browser & node compatibility
 const { subtle } = globalThis.crypto;

@@ -1,5 +1,5 @@
-import type { AccountDisclosure, AccountNotice, AccountSettings, ContactNumberChange } from '../Types/index.js';
-import { type BinaryNode } from '../WABinary/index.js';
+import type { AccountDisclosure, AccountNotice, AccountSettings, ContactNumberChange } from '../Types';
+import { type BinaryNode } from '../WABinary';
 export type DefaultDisappearingMode = {
     duration: number;
     timestamp: number;

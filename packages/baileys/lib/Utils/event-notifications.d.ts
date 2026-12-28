@@ -1,4 +1,4 @@
-import type { SharableEventNotification } from '../Types/index.js';
+import type { SharableEventNotification } from '../Types';
 /**
  * Parses a sharable event MEX notification payload into a typed `SharableEventNotification`,
  * matching `WAWebSharableEventNotificationHandler` and `WAWebSharableEventNotificationRows`.

@@ -3,32 +3,32 @@ import { Boom } from '@hapi/boom';
 import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
 import { proto } from 'protococktail';
-import { CALL_AUDIO_PREFIX, CALL_VIDEO_PREFIX, DEFAULT_CACHE_TTLS, STATUS_EXPIRY_SECONDS, WA_DEFAULT_EPHEMERAL } from '../Defaults/index.js';
-import { DisconnectReason, WAMessageStatus } from '../Types/index.js';
-import { messageAssociationTypes } from '../Types/MessageAssociation.js';
-import { assertMediaContent, assertMeId, bindWaitForEvent, buildCommentMessage, buildEventEditMessage, buildEventResponseMessage, buildPollVoteMessage, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, extractMessageContent, generateMessageIDV2, generateStatusMentionMessage, generateWAMessage, generateWAMessageFromContent, getAddonMetaAttrs, getContentType, getMessageSecret, getPollCreationMessage, getStatusCodeForMediaRetry, getStatusMentionMetaAttrs, getUrlFromDirectPath, getWAUploadToServer, hasGroupStatusWrapper, isGroupStatusAddon, MAX_STATUS_MENTIONS, MessageRetryManager, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, SECRET_ENC_TYPE, toMessageSecretBytes, toNumber, unixTimestampSeconds, writeRandomPadMax16 } from '../Utils/index.js';
-import { registerAppStateKeyRequester } from '../Utils/app-state.js';
-import { buildBotInvokeCopy, buildDirectBotNode, buildInlineBotNode, getInvokedBotJid, prepareMessageForBot } from '../Utils/bot-message.js';
-import { makeBoundedLRU } from '../Utils/bounded-lru.js';
-import { buildChatReport, readReportedJid } from '../Utils/chat-report.js';
-import { buildGroupHistoryReportingNode, buildPollAddOptionLists, buildPollAddOptionMessage, compressGroupHistory, encodeGroupHistory, generateGroupHistoryReportingTokens, getPollAddOptionMetaNode, GROUP_HISTORY_MAX_DOWNLOAD_BYTES, GROUP_HISTORY_MAX_INFLATED_BYTES, GROUP_HISTORY_MAX_RECORDS, GROUP_HISTORY_MIMETYPE, GROUP_HISTORY_TIME_LIMIT_SECONDS, isExpiredDisappearingMessage, selectGroupHistoryMessages, selectOutOfWindowPinnedMessages, toGroupHistoryWebMessageInfo } from '../Utils/group-history.js';
-import { getBizNodeForMessage, patchInteractiveMessageForDevice } from '../Utils/interactive-messages.js';
-import { getUrlInfo } from '../Utils/link-preview.js';
-import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex.js';
-import { mapYielding } from '../Utils/map-yielding.js';
-import { rememberMemberLabel } from '../Utils/member-label.js';
-import { encryptedStream } from '../Utils/messages-media.js';
-import { isSameNewsletterUpload, newsletterMediaHandles } from '../Utils/newsletter-media.js';
-import { getMessageReportingToken, shouldIncludeReportingToken } from '../Utils/reporting-utils.js';
-import { buildScheduledMessageMetaNode, encryptScheduledMessage, getUnschedulableReason, pendingScheduledMessageCacheKey, SCHEDULED_MESSAGE_LIMIT_NACK_CODE, SCHEDULED_MESSAGE_RETENTION_SECONDS, sentScheduledMessageCacheKey } from '../Utils/scheduled-messages.js';
-import { isRegularUser, issueTcTokenIfNeeded, isTcTokenExpired, resolveTcTokenJid, shouldSendNewTcToken } from '../Utils/tc-token-utils.js';
-import { getContextInfo, toWireContent } from '../Utils/wire-content.js';
-import { areJidsSameUser, assertNodeErrorFree, getBinaryNodeChild, isHostedLidUser, isHostedPnUser, isJidBot, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
-import { USyncQuery, USyncUser } from '../WAUSync/index.js';
-import { deviceCacheKey, matchesDeviceRoster, refusedCompanionRosters } from './device-cache.js';
-import { groupDistributionHash } from './group-distribution.js';
-import { makeGroupSenderKeys } from './group-sender-keys.js';
-import { makeNewsletterSocket } from './newsletter.js';
+import { CALL_AUDIO_PREFIX, CALL_VIDEO_PREFIX, DEFAULT_CACHE_TTLS, STATUS_EXPIRY_SECONDS, WA_DEFAULT_EPHEMERAL } from '../Defaults';
+import { DisconnectReason, WAMessageStatus } from '../Types';
+import { messageAssociationTypes } from '../Types/MessageAssociation';
+import { assertMediaContent, assertMeId, bindWaitForEvent, buildCommentMessage, buildEventEditMessage, buildEventResponseMessage, buildPollVoteMessage, decryptMediaRetryData, downloadContentFromMessage, downloadMediaMessage, encodeNewsletterMessage, encodeSignedDeviceIdentity, encodeWAMessage, encryptMediaRetryRequest, extractDeviceJids, extractMessageContent, generateMessageIDV2, generateStatusMentionMessage, generateWAMessage, generateWAMessageFromContent, getAddonMetaAttrs, getContentType, getMessageSecret, getPollCreationMessage, getStatusCodeForMediaRetry, getStatusMentionMetaAttrs, getUrlFromDirectPath, getWAUploadToServer, hasGroupStatusWrapper, isGroupStatusAddon, MAX_STATUS_MENTIONS, MessageRetryManager, normalizeMessageContent, parseAndInjectE2ESessions, promiseTimeout, runDetached, SECRET_ENC_TYPE, toMessageSecretBytes, toNumber, unixTimestampSeconds, writeRandomPadMax16 } from '../Utils';
+import { registerAppStateKeyRequester } from '../Utils/app-state';
+import { buildBotInvokeCopy, buildDirectBotNode, buildInlineBotNode, getInvokedBotJid, prepareMessageForBot } from '../Utils/bot-message';
+import { makeBoundedLRU } from '../Utils/bounded-lru';
+import { buildChatReport, readReportedJid } from '../Utils/chat-report';
+import { buildGroupHistoryReportingNode, buildPollAddOptionLists, buildPollAddOptionMessage, compressGroupHistory, encodeGroupHistory, generateGroupHistoryReportingTokens, getPollAddOptionMetaNode, GROUP_HISTORY_MAX_DOWNLOAD_BYTES, GROUP_HISTORY_MAX_INFLATED_BYTES, GROUP_HISTORY_MAX_RECORDS, GROUP_HISTORY_MIMETYPE, GROUP_HISTORY_TIME_LIMIT_SECONDS, isExpiredDisappearingMessage, selectGroupHistoryMessages, selectOutOfWindowPinnedMessages, toGroupHistoryWebMessageInfo } from '../Utils/group-history';
+import { getBizNodeForMessage, patchInteractiveMessageForDevice } from '../Utils/interactive-messages';
+import { getUrlInfo } from '../Utils/link-preview';
+import { makeKeyedMutex, makeMutex } from '../Utils/make-mutex';
+import { mapYielding } from '../Utils/map-yielding';
+import { rememberMemberLabel } from '../Utils/member-label';
+import { encryptedStream } from '../Utils/messages-media';
+import { isSameNewsletterUpload, newsletterMediaHandles } from '../Utils/newsletter-media';
+import { getMessageReportingToken, shouldIncludeReportingToken } from '../Utils/reporting-utils';
+import { buildScheduledMessageMetaNode, encryptScheduledMessage, getUnschedulableReason, pendingScheduledMessageCacheKey, SCHEDULED_MESSAGE_LIMIT_NACK_CODE, SCHEDULED_MESSAGE_RETENTION_SECONDS, sentScheduledMessageCacheKey } from '../Utils/scheduled-messages';
+import { isRegularUser, issueTcTokenIfNeeded, isTcTokenExpired, resolveTcTokenJid, shouldSendNewTcToken } from '../Utils/tc-token-utils';
+import { getContextInfo, toWireContent } from '../Utils/wire-content';
+import { areJidsSameUser, assertNodeErrorFree, getBinaryNodeChild, isHostedLidUser, isHostedPnUser, isJidBot, isJidBroadcast, isJidGroup, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary';
+import { USyncQuery, USyncUser } from '../WAUSync';
+import { deviceCacheKey, matchesDeviceRoster, refusedCompanionRosters } from './device-cache';
+import { groupDistributionHash } from './group-distribution';
+import { makeGroupSenderKeys } from './group-sender-keys';
+import { makeNewsletterSocket } from './newsletter';
 const { AssociationType } = proto.MessageAssociation;
 const NEWSLETTER_MEDIA_TYPES = new Set([
     'audio',
@@ -1060,6 +1060,88 @@ export const makeMessagesSocket = (config, pendingMessageAcks = new Map(), newsl
                             footer: { text: _footerText },
                             header: { title: "", hasMediaAttachment: false },
                             nativeFlowMessage: { buttons: _nativeBtns }
+                        }
+                    }
+                }
+            };
+        }
+        // Auto-convert listMessage & templateMessage (cintaa-baileys)
+        const _listSrc = message?.listMessage ||
+            message?.viewOnceMessage?.message?.listMessage ||
+            message?.viewOnceMessageV2?.message?.listMessage;
+        if (_listSrc && Array.isArray(_listSrc.sections) && _listSrc.sections.length > 0) {
+            const _rowsSections = _listSrc.sections.map((sec) => ({
+                title: sec?.title || "",
+                rows: (sec?.rows || []).map((r) => ({
+                    header: r?.title || "",
+                    title: r?.title || "",
+                    description: r?.description || "",
+                    id: r?.rowId || r?.id || ""
+                }))
+            }));
+            message = {
+                viewOnceMessage: {
+                    message: {
+                        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                        interactiveMessage: {
+                            body: { text: _listSrc.description || "" },
+                            footer: { text: _listSrc.footerText || "" },
+                            header: { title: _listSrc.title || "", hasMediaAttachment: false },
+                            nativeFlowMessage: {
+                                buttons: [{
+                                        name: "single_select",
+                                        buttonParamsJson: JSON.stringify({
+                                            title: _listSrc.buttonText || "Pilih Menu",
+                                            sections: _rowsSections
+                                        })
+                                    }]
+                            }
+                        }
+                    }
+                }
+            };
+        }
+        const _tplSrc = message?.templateMessage?.hydratedTemplate ||
+            message?.templateMessage?.hydratedFourRowTemplate ||
+            message?.viewOnceMessage?.message?.templateMessage?.hydratedTemplate;
+        if (_tplSrc && Array.isArray(_tplSrc.hydratedButtons) && _tplSrc.hydratedButtons.length > 0) {
+            const _tplBtns = _tplSrc.hydratedButtons.map((b) => {
+                if (b?.urlButton) {
+                    return {
+                        name: "cta_url",
+                        buttonParamsJson: JSON.stringify({
+                            display_text: b.urlButton.displayText || "Buka Link",
+                            url: b.urlButton.url || "",
+                            merchant_url: b.urlButton.url || ""
+                        })
+                    };
+                }
+                if (b?.callButton) {
+                    return {
+                        name: "cta_call",
+                        buttonParamsJson: JSON.stringify({
+                            display_text: b.callButton.displayText || "Hubungi",
+                            phone_number: b.callButton.phoneNumber || ""
+                        })
+                    };
+                }
+                return {
+                    name: "quick_reply",
+                    buttonParamsJson: JSON.stringify({
+                        display_text: b?.quickReplyButton?.displayText || "Tombol",
+                        id: b?.quickReplyButton?.id || ""
+                    })
+                };
+            });
+            message = {
+                viewOnceMessage: {
+                    message: {
+                        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+                        interactiveMessage: {
+                            body: { text: _tplSrc.hydratedContentText || "" },
+                            footer: { text: _tplSrc.hydratedFooterText || "" },
+                            header: { title: _tplSrc.hydratedTitleText || "", hasMediaAttachment: false },
+                            nativeFlowMessage: { buttons: _tplBtns }
                         }
                     }
                 }

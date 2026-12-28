@@ -1,5 +1,5 @@
-import { assertNodeErrorFree } from '../../WABinary/index.js';
-import { USyncUser } from '../USyncUser.js';
+import { assertNodeErrorFree } from '../../WABinary';
+import { USyncUser } from '../USyncUser';
 /** Asks WhatsApp for users' usernames. Add it with `withUsernameProtocol()`. */
 export class USyncUsernameProtocol {
     constructor() {

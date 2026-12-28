@@ -1,4 +1,4 @@
-import type { WAMediaUpload, WAMessageContent } from '../Types/index.js';
+import type { WAMediaUpload, WAMessageContent } from '../Types';
 /** WA Web never attaches a sound in channels, statuses or bot chats (WAWebSoundStickerUtils.canCarryStickerAudio) */
 export declare const canCarryStickerSound: (jid: string | undefined) => boolean;
 /** Reads a sticker's sound and checks the limits past which WhatsApp Web would drop it */

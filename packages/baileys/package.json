@@ -1,7 +1,7 @@
 {
   "name": "cintaa-baileys",
   "type": "module",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "TypeScript library for the WhatsApp Web API, actively maintained by WhiskeySockets. Docs: https://baileys.wiki",
   "keywords": [
     "baileys",
@@ -12,10 +12,10 @@
     "signal-protocol",
     "automation"
   ],
-  "homepage": "https://baileys.wiki",
+  "homepage": "https://github.com/xnalznotdev/Cintaa-Baileys",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WhiskeySockets/Baileys.git",
+    "url": "git+https://github.com/xnalznotdev/Cintaa-Baileys.git",
     "directory": "packages/baileys"
   },
   "funding": [

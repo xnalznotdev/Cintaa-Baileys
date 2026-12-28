@@ -1,5 +1,5 @@
-import type { USyncQueryProtocol } from '../../Types/USync.js';
-import { type BinaryNode } from '../../WABinary/index.js';
+import type { USyncQueryProtocol } from '../../Types/USync';
+import { type BinaryNode } from '../../WABinary';
 /** A user's default timer for new chats. */
 export type DisappearingModeData = {
     /** How long messages last, in seconds. `0` means forever. */

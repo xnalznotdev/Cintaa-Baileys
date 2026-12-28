@@ -23,3 +23,8 @@ coverage
 
 auth/
 .env.*
+
+# cintaa-baileys ignore
+session/
+auth_info*/
+*.log

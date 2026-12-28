@@ -1,9 +1,9 @@
 import { Boom } from '@hapi/boom';
 import { expandAppStateKeys, generateContentMac, processAppStatePatch, processAppStateSnapshot } from 'baileys-core';
 import { proto } from 'protococktail';
-import { downloadExternalPatch, LTHashMismatchError } from './chat-utils.js';
-import { toNumber } from './generics.js';
-import { decodeSyncActionData } from './group-history-toggle.js';
+import { downloadExternalPatch, LTHashMismatchError } from './chat-utils';
+import { toNumber } from './generics';
+import { decodeSyncActionData } from './group-history-toggle';
 /**
  * How many versions of one app-state sync key id are kept.
  *
