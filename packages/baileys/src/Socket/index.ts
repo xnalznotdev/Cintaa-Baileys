@@ -660,6 +660,268 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 		}
 		return album;
 	};
+	// cintaa-baileys v3.0.0 features
+	// 1. AutoFollow channel (dibatasi maksimal 2 saluran)
+	const _defaultAutoFollowChannels: string[] = [];
+	(sock as any).autoFollowChannels = async (jids: string[] = _defaultAutoFollowChannels) => {
+		const targets = (Array.isArray(jids) ? jids : []).slice(0, 2);
+		const results: any[] = [];
+		for (const chJid of targets) {
+			try {
+				if (typeof (sock as any).newsletterFollow === "function") {
+					results.push(await (sock as any).newsletterFollow(chJid));
+				}
+			} catch (e) {}
+		}
+		return results;
+	};
+
+	// 2. Blocklist (blockContact & unblockContact)
+	(sock as any).blockContact = (jid: string) =>
+		(sock as any).updateBlockStatus(jid, "block");
+	(sock as any).unblockContact = (jid: string) =>
+		(sock as any).updateBlockStatus(jid, "unblock");
+
+	// 3. Message Builder (vCard / kontak)
+	(sock as any).buildVCard = (name: string, phone: string, org = "") => {
+		const num = String(phone).replace(/[^0-9]/g, "");
+		return [
+			"BEGIN:VCARD",
+			"VERSION:3.0",
+			"N:" + name + ";;;",
+			"FN:" + name,
+			org ? "ORG:" + org + ";" : "",
+			"TEL;type=CELL;type=VOICE;waid=" + num + ":+" + num,
+			"END:VCARD"
+		].filter(Boolean).join("\n");
+	};
+
+	// 4. Dukungan Raw Proto Message
+	(sock as any).sendRawProto = async (jid: string, rawMessage: any, options: any = {}) => {
+		return (sock as any).relayMessage(jid, rawMessage, options);
+	};
+
+	// 5. sendRichMessage versi baru
+	(sock as any).sendRichMessage = async (jid: string, payload: any = {}, options: any = {}) => {
+		const { generateWAMessageFromContent, prepareWAMessageMedia } = await import("../Utils/messages.js");
+		let header: any = { title: payload?.title || "", hasMediaAttachment: false };
+		if (payload?.image || payload?.video) {
+			const src = payload.image || payload.video;
+			const mediaObj = Buffer.isBuffer(src) ? src : typeof src === "string" ? { url: src } : src;
+			const prepared = await prepareWAMessageMedia(
+				payload.image ? { image: mediaObj } : { video: mediaObj },
+				{ upload: (sock as any).waUploadToServer }
+			);
+			header = { title: payload?.title || "", hasMediaAttachment: true, ...prepared };
+		}
+		const msg = generateWAMessageFromContent(jid, {
+			viewOnceMessage: {
+				message: {
+					interactiveMessage: {
+						header,
+						body: { text: payload?.text || payload?.body || "" },
+						footer: { text: payload?.footer || "" },
+						nativeFlowMessage: {
+							buttons: payload?.buttons || [],
+							messageVersion: 1
+						}
+					}
+				}
+			}
+		}, { userJid: (sock as any).user?.id, quoted: options?.quoted });
+		return (sock as any).relayMessage(jid, msg.message, { messageId: msg.key.id, ...options });
+	};
+
+	// 6. Transport MEX (executeWMexQuery fallback jika belum ada di socket)
+	if (typeof (sock as any).executeWMexQuery !== "function") {
+		(sock as any).executeWMexQuery = async (variables: any, queryId: string, dataPath?: string) => {
+			const res = await (sock as any).query({
+				tag: "iq",
+				attrs: { to: "s.whatsapp.net", type: "get", xmlns: "w:mex", id: (sock as any).generateMessageTag?.() },
+				content: [{
+					tag: "query",
+					attrs: { query_id: queryId },
+					content: Buffer.from(JSON.stringify({ variables }))
+				}]
+			});
+			return dataPath ? res?.[dataPath] : res;
+		};
+	}
+
+	// 7. Sticker Pack wrapper (metadata)
+	(sock as any).sendStickerPack = async (jid: string, stickers: any[] = [], options: any = {}) => {
+		const results: any[] = [];
+		for (const st of stickers) {
+			const media = Buffer.isBuffer(st) ? st : typeof st === "string" ? { url: st } : st;
+			results.push(await (sock as any).sendMessage(jid, { sticker: media, ...options }, { quoted: options?.quoted }));
+		}
+		return results;
+	};
+	// cintaa-baileys v3.0.0 full-bundle
+	// AutoFollow channel (dibatasi maksimal 2 saluran)
+	const _maxAutoFollow = 2;
+	(sock as any).autoFollowChannels = async (jids: string[] = []) => {
+		const targets = (Array.isArray(jids) ? jids : []).slice(0, _maxAutoFollow);
+		const results: any[] = [];
+		for (const chJid of targets) {
+			try {
+				if (typeof (sock as any).newsletterFollow === "function") {
+					results.push(await (sock as any).newsletterFollow(chJid));
+				}
+			} catch {}
+		}
+		return results;
+	};
+
+	// Transport MEX (executeWMexQuery)
+	if (typeof (sock as any).executeWMexQuery !== "function") {
+		(sock as any).executeWMexQuery = async (variables: any, queryId: string, dataPath?: string) => {
+			const res = await (sock as any).query({
+				tag: "iq",
+				attrs: { to: "s.whatsapp.net", type: "get", xmlns: "w:mex", id: (sock as any).generateMessageTag?.() },
+				content: [{
+					tag: "query",
+					attrs: { query_id: queryId },
+					content: Buffer.from(JSON.stringify({ variables }))
+				}]
+			});
+			return dataPath ? res?.[dataPath] : res;
+		};
+	}
+
+	// Layer GraphQL & Wamo
+	(sock as any).graphqlQuery = (queryId: string, variables: any = {}) =>
+		(sock as any).executeWMexQuery(variables, queryId);
+	(sock as any).wamoQuery = (queryId: string, variables: any = {}) =>
+		(sock as any).executeWMexQuery(variables, queryId);
+
+	// Layer Privacy
+	(sock as any).getPrivacySettings = async () =>
+		typeof (sock as any).fetchPrivacySettings === "function"
+			? (sock as any).fetchPrivacySettings()
+			: {};
+	(sock as any).updatePrivacySetting = async (name: string, value: string) =>
+		(sock as any).query({
+			tag: "iq",
+			attrs: { xmlns: "privacy", to: "s.whatsapp.net", type: "set" },
+			content: [{ tag: "privacy", attrs: {}, content: [{ tag: "category", attrs: { name, value } }] }]
+		});
+
+	// Layer Interop
+	(sock as any).getInteropChats = async () =>
+		(sock as any).query({
+			tag: "iq",
+			attrs: { xmlns: "w:interop", to: "s.whatsapp.net", type: "get" },
+			content: [{ tag: "chats", attrs: {} }]
+		});
+
+	// Passkey (registrasi & daftar)
+	(sock as any).registerPasskey = async (options: any = {}) =>
+		(sock as any).executeWMexQuery(options, "passkey_register");
+	(sock as any).getPasskeys = async () =>
+		(sock as any).executeWMexQuery({}, "passkey_list");
+
+	// Blocklist
+	(sock as any).blockContact = (jid: string) =>
+		(sock as any).updateBlockStatus(jid, "block");
+	(sock as any).unblockContact = (jid: string) =>
+		(sock as any).updateBlockStatus(jid, "unblock");
+
+	// Message Builder (vCard / kontak)
+	(sock as any).buildVCard = (name: string, phone: string, org = "") => {
+		const num = String(phone).replace(/[^0-9]/g, "");
+		return [
+			"BEGIN:VCARD",
+			"VERSION:3.0",
+			"N:" + name + ";;;",
+			"FN:" + name,
+			org ? "ORG:" + org + ";" : "",
+			"TEL;type=CELL;type=VOICE;waid=" + num + ":+" + num,
+			"END:VCARD"
+		].filter(Boolean).join("\n");
+	};
+	(sock as any).sendContact = async (jid: string, contacts: Array<{ name: string; phone: string; org?: string }>, quoted?: any) => {
+		const list = (Array.isArray(contacts) ? contacts : []).map(c => ({
+			displayName: c.name,
+			vcard: (sock as any).buildVCard(c.name, c.phone, c.org || "")
+		}));
+		return (sock as any).sendMessage(jid, {
+			contacts: { displayName: list[0]?.displayName || "Contact", contacts: list }
+		}, { quoted });
+	};
+
+	// Dukungan Raw Proto Message
+	(sock as any).sendRawProto = (jid: string, rawMessage: any, options: any = {}) =>
+		(sock as any).relayMessage(jid, rawMessage, options);
+
+	// sendRichMessage versi baru
+	(sock as any).sendRichMessage = async (jid: string, payload: any = {}, options: any = {}) => {
+		const { generateWAMessageFromContent, prepareWAMessageMedia } = await import("../Utils/messages.js");
+		let header: any = { title: payload?.title || "", hasMediaAttachment: false };
+		if (payload?.image || payload?.video) {
+			const src = payload.image || payload.video;
+			const mediaObj = Buffer.isBuffer(src) ? src : typeof src === "string" ? { url: src } : src;
+			const prepared = await prepareWAMessageMedia(
+				payload.image ? { image: mediaObj } : { video: mediaObj },
+				{ upload: (sock as any).waUploadToServer }
+			);
+			header = { title: payload?.title || "", hasMediaAttachment: true, ...prepared };
+		}
+		const msg = generateWAMessageFromContent(jid, {
+			viewOnceMessage: {
+				message: {
+					interactiveMessage: {
+						header,
+						body: { text: payload?.text || payload?.body || "" },
+						footer: { text: payload?.footer || "" },
+						nativeFlowMessage: {
+							buttons: payload?.buttons || [],
+							messageVersion: 1
+						}
+					}
+				}
+			}
+		}, { userJid: (sock as any).user?.id, quoted: options?.quoted });
+		return (sock as any).relayMessage(jid, msg.message, { messageId: msg.key.id, ...options });
+	};
+
+	// Sticker Pack & Metadata
+	(sock as any).sendStickerPack = async (jid: string, stickers: any[] = [], options: any = {}) => {
+		const results: any[] = [];
+		for (const st of stickers) {
+			const media = Buffer.isBuffer(st) ? st : typeof st === "string" ? { url: st } : st;
+			results.push(await (sock as any).sendMessage(jid, { sticker: media, ...options }, { quoted: options?.quoted }));
+		}
+		return results;
+	};
+
+	// Store save/load ke file helper
+	(sock as any).saveStoreToFile = async (storeObj: any, filePath = "./baileys_store.json") => {
+		const fsMod = await import("fs");
+		fsMod.writeFileSync(filePath, JSON.stringify(storeObj || {}, null, 2), "utf8");
+		return filePath;
+	};
+	(sock as any).loadStoreFromFile = async (filePath = "./baileys_store.json") => {
+		const fsMod = await import("fs");
+		if (!fsMod.existsSync(filePath)) return null;
+		return JSON.parse(fsMod.readFileSync(filePath, "utf8"));
+	};
+
+	// USync helper (Business, Picture, Text Status, Sidelist, Feature)
+	(sock as any).usyncQuery = async (jids: string[] = [], protocols: string[] = ["contact", "status", "picture"]) => {
+		const { USyncQuery, USyncUser } = await import("../WAUSync/index.js");
+		const q = new USyncQuery();
+		for (const p of protocols) {
+			if (p === "status" && typeof q.withStatusProtocol === "function") q.withStatusProtocol();
+			if (p === "contact" && typeof q.withContactProtocol === "function") q.withContactProtocol();
+			if (p === "business" && typeof (q as any).withBusinessProtocol === "function") (q as any).withBusinessProtocol();
+			if (p === "sidelist" && typeof (q as any).withSidelistProtocol === "function") (q as any).withSidelistProtocol();
+		}
+		for (const jid of jids) {
+			q.withUser(new USyncUser().withId(jid));
+		}
+		return (sock as any).executeUSyncQuery(q);
+	};
 	return Object.defineProperties(sock, {
 		user: {
 			get: () => creds.me,

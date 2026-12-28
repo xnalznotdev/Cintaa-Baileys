@@ -1463,6 +1463,61 @@ export const makeMessagesSocket = (
 			commentContent?: proto.IMessage
 		}
 	) => {
+		// cintaa-baileys v3 final-core
+		if (message && typeof message === "object") {
+			const _msg: any = message;
+			// 1. Fix button + image agar tidak gagal disatukan (konversi ke interactiveMessage)
+			if (_msg.buttonsMessage && _msg.buttonsMessage.imageMessage) {
+				const bm = _msg.buttonsMessage;
+				const buttons = (bm.buttons || []).map((b: any) => ({
+					name: "quick_reply",
+					buttonParamsJson: JSON.stringify({
+						display_text: b?.buttonText?.displayText || b?.displayText || "Pilih",
+						id: b?.buttonId || ""
+					})
+				}));
+				_msg.viewOnceMessage = {
+					message: {
+						interactiveMessage: {
+							header: {
+								hasMediaAttachment: true,
+								imageMessage: bm.imageMessage
+							},
+							body: { text: bm.contentText || "" },
+							footer: { text: bm.footerText || "" },
+							nativeFlowMessage: {
+								buttons,
+								messageVersion: 1
+							}
+						}
+					}
+				};
+				delete _msg.buttonsMessage;
+			}
+
+			// 2. Dukungan flag __noSelfSync & __cstoken
+			if (_msg.__noSelfSync === true) {
+				delete _msg.__noSelfSync;
+				(_msg as any)._cintaaSkipSelfSync = true;
+			}
+			if (_msg.__cstoken === false) {
+				delete _msg.__cstoken;
+				(_msg as any)._cintaaNoCsToken = true;
+			}
+		}
+
+		// cintaa-baileys v3 options
+		if (message && typeof message === "object") {
+			const _m: any = message;
+			const _ctx = _m.messageContextInfo || (_m.messageContextInfo = {});
+			if (typeof _m.__isSecret === "boolean") {
+				_ctx.isSecret = _m.__isSecret;
+			}
+			if (typeof _m.__isProtected === "boolean") {
+				_ctx.isProtected = _m.__isProtected;
+			}
+		}
+
 		// cintaa-baileys carousel auto-normalizer
 		if (message && typeof message === "object") {
 			const m: any = message;

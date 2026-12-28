@@ -1,7 +1,7 @@
 {
   "name": "cintaa-baileys",
   "type": "module",
-  "version": "2.0.2",
+  "version": "3.0.0",
   "description": "TypeScript library for the WhatsApp Web API, actively maintained by WhiskeySockets. Docs: https://baileys.wiki",
   "keywords": [
     "baileys",
