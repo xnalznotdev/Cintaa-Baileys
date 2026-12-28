@@ -1,4 +1,4 @@
-import type { BinaryNode, BinaryNodeCodingOptions } from './types';
+import type { BinaryNode, BinaryNodeCodingOptions } from './types.js';
 /**
  * Turns a node into bytes.
  *

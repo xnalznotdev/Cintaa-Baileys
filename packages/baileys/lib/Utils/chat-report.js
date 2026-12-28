@@ -1,8 +1,8 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { isJidGroup, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary';
-import { toNumber } from './generics';
-import { extractMessageContent, normalizeMessageContent } from './messages';
+import { isJidGroup, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/index.js';
+import { toNumber } from './generics.js';
+import { extractMessageContent, normalizeMessageContent } from './messages.js';
 /** the most messages WhatsApp takes in one report (WASmaxSpamIndividualReportRPC) */
 export const MAX_REPORTED_MESSAGES = 210;
 /**

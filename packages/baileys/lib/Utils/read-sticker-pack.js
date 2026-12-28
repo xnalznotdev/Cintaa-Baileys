@@ -1,8 +1,8 @@
 import { Boom } from '@hapi/boom';
 import { promisify } from 'util';
 import { inflateRaw } from 'zlib';
-import { isAnimatedWebp } from './messages-media';
-import { isWebp, MAX_STICKER_PACK_EMOJIS, MAX_STICKER_PACK_ENTRY_BYTES, MAX_STICKERS_PER_PACK } from './sticker-pack';
+import { isAnimatedWebp } from './messages-media.js';
+import { isWebp, MAX_STICKER_PACK_EMOJIS, MAX_STICKER_PACK_ENTRY_BYTES, MAX_STICKERS_PER_PACK } from './sticker-pack.js';
 const inflate = promisify(inflateRaw);
 /** the limits WA Web unpacks a sticker pack with (WAWebMediaBoundedUnzip.STICKER_PACK_ZIP_LIMITS) */
 const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;

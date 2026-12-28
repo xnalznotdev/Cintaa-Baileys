@@ -1,5 +1,5 @@
-import { assertNodeErrorFree } from '../../WABinary';
-import { USyncUser } from '../USyncUser';
+import { assertNodeErrorFree } from '../../WABinary/index.js';
+import { USyncUser } from '../USyncUser.js';
 /** Asks whether users are on WhatsApp. Add it with `withContactProtocol()`. */
 export class USyncContactProtocol {
     constructor(addressingMode) {

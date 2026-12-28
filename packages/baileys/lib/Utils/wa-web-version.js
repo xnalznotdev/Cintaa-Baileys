@@ -1,4 +1,4 @@
-import { httpFetch } from './http-request';
+import { httpFetch } from './http-request.js';
 export const VERSION_FETCH_TIMEOUT_MS = 10000;
 export async function requestWaWebVersion(options = {}) {
     const defaultHeaders = {

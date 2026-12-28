@@ -1,7 +1,7 @@
 import type { proto } from 'protococktail';
-import type { GroupMetadata, ParticipantAction } from '../GroupMetadata';
-import type { WAMessageKey } from '../Message';
-import type { GroupSetting, JoinRequest, JoinRequestResult, ParticipantUpdateResult } from './groups';
+import type { GroupMetadata, ParticipantAction } from '../GroupMetadata.js';
+import type { WAMessageKey } from '../Message.js';
+import type { GroupSetting, JoinRequest, JoinRequestResult, ParticipantUpdateResult } from './groups.js';
 /** A group visible in the community directory. */
 export type CommunitySubgroup = {
     /** The group's JID. */

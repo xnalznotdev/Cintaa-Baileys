@@ -1492,11 +1492,10 @@ export const makeMessagesSocket = (
 			}
 
 			if (interactive || inner?.buttonsMessage || inner?.listMessage) {
-				const opts: any = options || {};
-				const nodes = Array.isArray(opts.additionalNodes) ? opts.additionalNodes : [];
+				const nodes = Array.isArray(additionalNodes) ? additionalNodes : [];
 				const hasBiz = nodes.some((n: any) => n?.tag === "biz");
 				if (!hasBiz) {
-					opts.additionalNodes = [
+					additionalNodes = [
 						...nodes,
 						{
 							tag: "biz",

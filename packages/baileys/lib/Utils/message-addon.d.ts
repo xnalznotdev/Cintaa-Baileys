@@ -1,9 +1,9 @@
 import type Long from 'long';
 import { proto } from 'protococktail';
-import type { LIDMappingStore } from '../Signal/lid-mapping';
-import type { WAMessageKey } from '../Types';
-import type { ILogger } from './logger';
-import { type AddonJidPair } from './message-secret-crypto';
+import type { LIDMappingStore } from '../Signal/lid-mapping.js';
+import type { WAMessageKey } from '../Types/index.js';
+import type { ILogger } from './logger.js';
+import { type AddonJidPair } from './message-secret-crypto.js';
 /**
  * One decryption core for every message that piggybacks on a parent's
  * `messageContextInfo.messageSecret` (WA Web `WAWebAddonEncryption`,

@@ -1,5 +1,5 @@
-import type { SignalDataSet, SignalDataTypeMap, SignalKeyStore } from '../Types';
-import type { ILogger } from './logger';
+import type { SignalDataSet, SignalDataTypeMap, SignalKeyStore } from '../Types/index.js';
+import type { ILogger } from './logger.js';
 /**
  * Pre-key validation + transactional-cache projection.
  *

@@ -5,10 +5,10 @@ import https, {} from 'https';
 import { BlockList, isIP } from 'net';
 import { Readable, Transform } from 'stream';
 import zlib from 'zlib';
-import { toHeaderRecord } from './headers';
-import { getCustomGlobalDispatcher, httpFetch, REDIRECT_STATUSES } from './http-request';
-import { prepareWAMessageMedia } from './messages';
-import { extractImageThumb } from './messages-media';
+import { toHeaderRecord } from './headers.js';
+import { getCustomGlobalDispatcher, httpFetch, REDIRECT_STATUSES } from './http-request.js';
+import { prepareWAMessageMedia } from './messages.js';
+import { extractImageThumb } from './messages-media.js';
 const THUMBNAIL_WIDTH_PX = 192;
 const MAX_PREVIEW_REDIRECTS = 5;
 /** only the <head> matters for a preview; stop reading pages after this many bytes */

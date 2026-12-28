@@ -1,7 +1,7 @@
 import type { proto } from 'protococktail';
-import type { USyncQueryResultList } from '../../WAUSync';
-import type { BotListInfo, ChatModification, ReportChatOptions, ReportChatResult, WAPresence } from '../Chat';
-import type { ResolvedUsername } from '../Username';
+import type { USyncQueryResultList } from '../../WAUSync/index.js';
+import type { BotListInfo, ChatModification, ReportChatOptions, ReportChatResult, WAPresence } from '../Chat.js';
+import type { ResolvedUsername } from '../Username.js';
 /** An account found on WhatsApp. */
 export type OnWhatsAppResult = {
     /** The account's phone number JID, when WhatsApp gives it, otherwise the JID you asked about. */

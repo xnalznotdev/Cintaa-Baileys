@@ -1,4 +1,4 @@
-import { DisconnectReason } from '../Types';
+import { DisconnectReason } from '../Types/index.js';
 /** Status codes after which reconnecting cannot help: the session is gone or another client took over. */
 const FATAL_STATUS_CODES = new Set([
     DisconnectReason.loggedOut,

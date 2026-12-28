@@ -1,4 +1,4 @@
-import type { NewChatMessageCapInfo, NewChatQuota } from '../Types';
+import type { NewChatMessageCapInfo, NewChatQuota } from '../Types/index.js';
 /**
  * Tells how much of a limit for new chats is left, in the unit of the limit you pass.
  * WhatsApp sends `-1` with the status `NONE` for an account without a limit.

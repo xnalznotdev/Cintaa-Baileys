@@ -1,4 +1,4 @@
-import type { BrowsersMap } from '../Types';
+import type { BrowsersMap } from '../Types/index.js';
 /** Ready-made values for the `browser` option: how your bot appears in the phone's list of linked devices. */
 export declare const Browsers: BrowsersMap;
 /**

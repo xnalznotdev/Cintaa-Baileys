@@ -3,10 +3,10 @@ import { hasLogger, importLegacySessionRecordV1, projectLegacySessionRecordV1, r
 import { addressToString, createSenderKeyDistribution, decrypt, deleteSession as deleteSignalSessions, encrypt, groupDecrypt, groupEncrypt, isSignalError, parseAddress, processPreKeyBundle, processSenderKeyDistribution, senderKeyId } from 'libsignal';
 import { hasOpenLegacySession, hasOpenSession, isLegacySessionRecord, legacySkippedKeyLimit, toStoredSession as toLegacyRow, toTypedRecord } from 'libsignal/session-format';
 import { proto } from 'protococktail';
-import { generateSignalPubKey } from '../Utils/crypto';
-import { MISSING_KEYS_ERROR_TEXT } from '../Utils/decode-wa-message';
-import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidEncode, WAJIDDomains } from '../WABinary';
-import { LIDMappingStore } from './lid-mapping';
+import { generateSignalPubKey } from '../Utils/crypto.js';
+import { MISSING_KEYS_ERROR_TEXT } from '../Utils/decode-wa-message.js';
+import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidEncode, WAJIDDomains } from '../WABinary/index.js';
+import { LIDMappingStore } from './lid-mapping.js';
 /** Resolve before locking so PN and LID operations lock the same storage row. */
 async function resolveSignalAddressId(id, lidMapping) {
     if (!id.includes('.'))

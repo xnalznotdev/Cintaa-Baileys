@@ -1,8 +1,8 @@
 import { createHash } from 'crypto';
 import { statSync } from 'fs';
 import { proto } from 'protococktail';
-import { initAuthCreds } from './auth-utils';
-import { BufferJSON, delay } from './generics';
+import { initAuthCreds } from './auth-utils.js';
+import { BufferJSON, delay } from './generics.js';
 const isBetterSqliteDatabase = (db) => typeof db.pragma === 'function' &&
     typeof db.transaction === 'function';
 // Bun handles carry `inTransaction`; `node:sqlite` handles do not.

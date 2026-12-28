@@ -1,7 +1,7 @@
 import WebSocket from 'ws';
-import { DEFAULT_ORIGIN } from '../../Defaults';
-import { toHeaderRecord } from '../../Utils/headers';
-import { AbstractSocketClient } from './types';
+import { DEFAULT_ORIGIN } from '../../Defaults/index.js';
+import { toHeaderRecord } from '../../Utils/headers.js';
+import { AbstractSocketClient } from './types.js';
 /** First Bun release whose built-in `ws` connects through the given agent */
 const MIN_BUN_FOR_WS_AGENT = [1, 4, 4];
 /**

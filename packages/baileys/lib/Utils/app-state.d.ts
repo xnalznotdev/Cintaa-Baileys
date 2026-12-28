@@ -1,6 +1,6 @@
 import { proto } from 'protococktail';
-import type { ChatMutation, LTHashState, SignalKeyStore, WAPatchName } from '../Types';
-import { type ChatMutationMap } from './chat-utils';
+import type { ChatMutation, LTHashState, SignalKeyStore, WAPatchName } from '../Types/index.js';
+import { type ChatMutationMap } from './chat-utils.js';
 type FetchKeys = (ids: string[]) => Promise<Record<string, proto.Message.IAppStateSyncKeyData>>;
 type AppStatePage = {
     snapshot?: proto.ISyncdSnapshot;
@@ -52,7 +52,7 @@ export declare const applyAppStatePage: (name: WAPatchName, page: AppStatePage, 
         };
         chatAssignments?: {
             complete: boolean;
-            agents: Omit<import("..").BusinessAgent, "isMe">[];
+            agents: Omit<import("../index.js").BusinessAgent, "isMe">[];
             chats: Record<string, string>;
         };
         version: number;

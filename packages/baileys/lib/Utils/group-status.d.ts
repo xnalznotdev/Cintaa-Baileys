@@ -1,6 +1,6 @@
 import { proto } from 'protococktail';
-import type { WAMessage, WAMessageContent, WAMessageKey } from '../Types';
-import { type BinaryNode } from '../WABinary';
+import type { WAMessage, WAMessageContent, WAMessageKey } from '../Types/index.js';
+import { type BinaryNode } from '../WABinary/index.js';
 /**
  * Most targets WA accepts in one status `<mentioned_users>` list
  * (WASmaxStatusPublishPostBroadcastStatusRPC, `REPEATED_CHILD(..., 1, 5)`)

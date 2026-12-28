@@ -1,9 +1,9 @@
 import type { Boom } from '@hapi/boom';
-import type { WebSocketClient } from '../../Socket/Client/websocket';
-import type { makeEventBuffer } from '../../Utils/event-buffer';
-import type { AuthenticationCreds, SignalKeyStoreWithRecordTransaction } from '../Auth';
-import type { Contact } from '../Contact';
-import type { ConnectionState, NewChatMessageCapInfo, NewChatThreadCapInfo, ReachoutTimelockState, SocketStatus } from '../State';
+import type { WebSocketClient } from '../../Socket/Client/websocket.js';
+import type { makeEventBuffer } from '../../Utils/event-buffer.js';
+import type { AuthenticationCreds, SignalKeyStoreWithRecordTransaction } from '../Auth.js';
+import type { Contact } from '../Contact.js';
+import type { ConnectionState, NewChatMessageCapInfo, NewChatThreadCapInfo, ReachoutTimelockState, SocketStatus } from '../State.js';
 /**
  * The event emitter on `sock.ev`: the usual `on`, `off` and `emit`, plus batching with `process()`,
  * `buffer()` and `flush()`.

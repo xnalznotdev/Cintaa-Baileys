@@ -1,5 +1,5 @@
-import { calculateMAC } from './legacy-crypto';
-import { SenderMessageKey } from './sender-message-key';
+import { calculateMAC } from './legacy-crypto.js';
+import { SenderMessageKey } from './sender-message-key.js';
 export class SenderChainKey {
     constructor(iteration, chainKey) {
         this.MESSAGE_KEY_SEED = Buffer.from([0x01]);

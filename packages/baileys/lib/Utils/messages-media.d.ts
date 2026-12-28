@@ -3,10 +3,10 @@ import type { Agent } from 'https';
 import { proto } from 'protococktail';
 import { Readable, Transform } from 'stream';
 import { URL } from 'url';
-import { type MediaType } from '../Defaults';
-import type { DownloadableMessage, MediaConnInfo, MediaDecryptionKeyInfo, SocketConfig, WAMediaUpload, WAMediaUploadFunction, WAMessageContent, WAMessageKey } from '../Types';
-import { type BinaryNode } from '../WABinary';
-import type { ILogger } from './logger';
+import { type MediaType } from '../Defaults/index.js';
+import type { DownloadableMessage, MediaConnInfo, MediaDecryptionKeyInfo, SocketConfig, WAMediaUpload, WAMediaUploadFunction, WAMessageContent, WAMessageKey } from '../Types/index.js';
+import { type BinaryNode } from '../WABinary/index.js';
+import type { ILogger } from './logger.js';
 /**
  * Gives the text WhatsApp uses to make a file's keys.
  *

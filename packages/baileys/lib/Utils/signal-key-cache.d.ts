@@ -1,4 +1,4 @@
-import { type SweepBudget } from './ttl-cache';
+import { type SweepBudget } from './ttl-cache.js';
 /**
  * The cache in front of a key store. A login has hundreds of pre-keys, which as single entries take about ten times
  * the memory of their bytes, so it keeps those together in pages. Only this cache does that: the store

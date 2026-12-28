@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import { isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidDecode } from '../WABinary';
+import { isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidDecode } from '../WABinary/index.js';
 /** what members may still send while only admins can send messages */
 const MEMBER_CONTENT = new Set([
     'senderKeyDistributionMessage',

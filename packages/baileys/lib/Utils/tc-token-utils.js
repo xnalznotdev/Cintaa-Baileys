@@ -1,5 +1,5 @@
-import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isJidMetaAI, isLidUser, isPnUser, jidDecode, jidNormalizedUser } from '../WABinary';
-import { unixTimestampSeconds } from './generics';
+import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isJidMetaAI, isLidUser, isPnUser, jidDecode, jidNormalizedUser } from '../WABinary/index.js';
+import { unixTimestampSeconds } from './generics.js';
 // Same phone-number pattern as WABinary's isJidBot, applied against the user
 // part so the check is invariant to @c.us ↔ @s.whatsapp.net normalization.
 const BOT_PHONE_REGEX = /^1313555\d{4}$|^131655500\d{2}$/;

@@ -1,5 +1,5 @@
-import { areJidsSameUser, getBinaryNodeChild, jidDecode } from '../WABinary';
-import { isStringNullOrEmpty } from './generics';
+import { areJidsSameUser, getBinaryNodeChild, jidDecode } from '../WABinary/index.js';
+import { isStringNullOrEmpty } from './generics.js';
 const inFlightByDebounceCache = new WeakMap();
 const inFlightSet = (ctx) => {
     if (ctx.inFlightRefreshes)

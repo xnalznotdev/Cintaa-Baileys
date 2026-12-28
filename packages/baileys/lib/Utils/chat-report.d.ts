@@ -1,6 +1,6 @@
 import { proto } from 'protococktail';
-import type { WAMessage } from '../Types';
-import { type BinaryNode } from '../WABinary';
+import type { WAMessage } from '../Types/index.js';
+import { type BinaryNode } from '../WABinary/index.js';
 /** the most messages WhatsApp takes in one report (WASmaxSpamIndividualReportRPC) */
 export declare const MAX_REPORTED_MESSAGES = 210;
 export type ChatReport = {
