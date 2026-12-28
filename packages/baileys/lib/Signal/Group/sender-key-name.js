@@ -1,4 +1,4 @@
-import './legacy-crypto';
+import './legacy-crypto.js';
 function isNull(str) {
     return str === null || str === '';
 }

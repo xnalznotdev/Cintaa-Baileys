@@ -1,5 +1,5 @@
-import { DEFAULT_CONNECTION_CONFIG } from '../Defaults';
-import { makeCommunitiesSocket } from './communities';
+import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
+import { makeCommunitiesSocket } from './communities.js';
 /**
  * Creates a socket and connects it to WhatsApp.
  *
@@ -86,7 +86,8 @@ const makeWASocket = (config) => {
     sock.downloadAndSaveMediaMessage = async (message, filename, attachExtension = true) => {
         const fsMod = await import("fs");
         const { downloadContentFromMessage } = await import("../Utils/messages-media.js");
-        const msg = message?.msg || message?.message?.[Object.keys(message?.message || {})[0]] || message;
+        const _mKey = Object.keys(message?.message || {})[0] || "";
+        const msg = message?.msg || (_mKey ? message?.message?.[_mKey] : undefined) || message;
         const mime = msg?.mimetype || "";
         const messageType = (msg?.mtype || mime.split("/")[0] || "document").replace(/Message/gi, "");
         const stream = await downloadContentFromMessage(msg, messageType);
@@ -175,17 +176,17 @@ const makeWASocket = (config) => {
     sock.sendMedia = async (jid, source, caption = "", quoted = undefined, options = {}) => {
         const media = Buffer.isBuffer(source)
             ? source
-            : /^https?:/ //i.test(String(source))
+            : /^https?:\/\//i.test(String(source))
                 ? { url: String(source) }
                 : { url: String(source) };
         const srcStr = String(source).toLowerCase();
-        if (/.(png|jpe?g|webp|gif)(?.*)?$/.test(srcStr)) {
+        if (/\.(png|jpe?g|webp|gif)(\?.*)?$/.test(srcStr)) {
             return sock.sendMessage(jid, { image: media, caption, ...options }, { quoted });
         }
-        if (/.(mp4|mkv|mov|webm)(?.*)?$/.test(srcStr)) {
+        if (/\.(mp4|mkv|mov|webm)(\?.*)?$/.test(srcStr)) {
             return sock.sendMessage(jid, { video: media, caption, ...options }, { quoted });
         }
-        if (/.(mp3|ogg|wav|m4a)(?.*)?$/.test(srcStr)) {
+        if (/\.(mp3|ogg|wav|m4a)(\?.*)?$/.test(srcStr)) {
             return sock.sendMessage(jid, { audio: media, ...options }, { quoted });
         }
         return sock.sendMessage(jid, { document: media, caption, fileName: "file", ...options }, { quoted });

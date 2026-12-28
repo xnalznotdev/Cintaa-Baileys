@@ -1,4 +1,4 @@
-import { assertNodeErrorFree, getBinaryNodeChild } from '../../WABinary';
+import { assertNodeErrorFree, getBinaryNodeChild } from '../../WABinary/index.js';
 /** Asks WhatsApp for users' devices. Add it with `withDeviceProtocol()`. */
 export class USyncDeviceProtocol {
     constructor() {

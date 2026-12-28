@@ -9,16 +9,16 @@ import { proto } from 'protococktail';
 import { pipeline, Readable, Transform } from 'stream';
 import { finished } from 'stream/promises';
 import { URL } from 'url';
-import { DEFAULT_ORIGIN, MEDIA_HKDF_INFO_OVERRIDES, MEDIA_HKDF_KEY_MAPPING, MEDIA_PATH_MAP } from '../Defaults';
-import { getBinaryNodeChild, getBinaryNodeChildBuffer, jidNormalizedUser } from '../WABinary';
-import { bufferSource, fileSource, newMp4BoxBudget, readAudioDuration, readAudioMimetype, readMp4BoxData, readMp4Boxes, readMp4TimedHeader, readMp4TrackDuration } from './audio-duration';
-import { aesDecryptGCM, aesEncryptGCM, hkdf } from './crypto';
-import { generateMessageIDV2 } from './generics';
-import { headersForRedirect, toHeaderRecord } from './headers';
-import { assertUsableAgent, httpFetch, isFetchDispatcher, REDIRECT_STATUSES, requestWithAgent, requestWithDispatcher } from './http-request';
-import { getImageProcessingLibrary } from './media-image';
-import { createFirstFrameSidecar, createScansSidecar, createStreamingSidecar } from './media-sidecar';
-import { chunkToBuffer } from './media-stream';
+import { DEFAULT_ORIGIN, MEDIA_HKDF_INFO_OVERRIDES, MEDIA_HKDF_KEY_MAPPING, MEDIA_PATH_MAP } from '../Defaults/index.js';
+import { getBinaryNodeChild, getBinaryNodeChildBuffer, jidNormalizedUser } from '../WABinary/index.js';
+import { bufferSource, fileSource, newMp4BoxBudget, readAudioDuration, readAudioMimetype, readMp4BoxData, readMp4Boxes, readMp4TimedHeader, readMp4TrackDuration } from './audio-duration.js';
+import { aesDecryptGCM, aesEncryptGCM, hkdf } from './crypto.js';
+import { generateMessageIDV2 } from './generics.js';
+import { headersForRedirect, toHeaderRecord } from './headers.js';
+import { assertUsableAgent, httpFetch, isFetchDispatcher, REDIRECT_STATUSES, requestWithAgent, requestWithDispatcher } from './http-request.js';
+import { getImageProcessingLibrary } from './media-image.js';
+import { createFirstFrameSidecar, createScansSidecar, createStreamingSidecar } from './media-sidecar.js';
+import { chunkToBuffer } from './media-stream.js';
 const getTmpFilesDirectory = () => tmpdir();
 /**
  * Gives the text WhatsApp uses to make a file's keys.

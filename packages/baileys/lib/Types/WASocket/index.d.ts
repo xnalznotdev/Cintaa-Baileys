@@ -1,23 +1,23 @@
-import type { WASocketAccount } from './account';
-import type { WASocketAdvanced } from './advanced';
-import type { WASocketBusiness } from './business';
-import type { WASocketCalls } from './calls';
-import type { WASocketChats } from './chats';
-import type { WASocketCommunities } from './communities';
-import type { WASocketConnection } from './connection';
-import type { WASocketGroups } from './groups';
-import type { WASocketMessages } from './messages';
-import type { WASocketNewsletters } from './newsletters';
-export type * from './account';
-export type * from './advanced';
-export type * from './business';
-export type * from './calls';
-export type * from './communities';
-export type * from './connection';
-export type * from './chats';
-export type * from './groups';
-export type * from './messages';
-export type * from './newsletters';
+import type { WASocketAccount } from './account.js';
+import type { WASocketAdvanced } from './advanced.js';
+import type { WASocketBusiness } from './business.js';
+import type { WASocketCalls } from './calls.js';
+import type { WASocketChats } from './chats.js';
+import type { WASocketCommunities } from './communities.js';
+import type { WASocketConnection } from './connection.js';
+import type { WASocketGroups } from './groups.js';
+import type { WASocketMessages } from './messages.js';
+import type { WASocketNewsletters } from './newsletters.js';
+export type * from './account.js';
+export type * from './advanced.js';
+export type * from './business.js';
+export type * from './calls.js';
+export type * from './communities.js';
+export type * from './connection.js';
+export type * from './chats.js';
+export type * from './groups.js';
+export type * from './messages.js';
+export type * from './newsletters.js';
 /**
  * A connection to WhatsApp, made with `makeWASocket()`. Its methods are grouped by what they are for:
  *

@@ -1,5 +1,5 @@
-import { isJidGroup } from '../WABinary';
-import { makeBoundedLRU } from './bounded-lru';
+import { isJidGroup } from '../WABinary/index.js';
+import { makeBoundedLRU } from './bounded-lru.js';
 /**
  * Default number of sent messages kept in memory for retry receipts. Matches
  * whatsmeow's `recentMessagesSize` ring.

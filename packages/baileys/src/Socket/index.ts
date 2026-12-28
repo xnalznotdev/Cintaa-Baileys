@@ -110,7 +110,8 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 	) => {
 		const fsMod = await import("fs");
 		const { downloadContentFromMessage } = await import("../Utils/messages-media.js");
-		const msg = message?.msg || message?.message?.[Object.keys(message?.message || {})[0]] || message;
+		const _mKey = Object.keys(message?.message || {})[0] || "";
+		const msg = message?.msg || (_mKey ? message?.message?.[_mKey] : undefined) || message;
 		const mime = msg?.mimetype || "";
 		const messageType = (msg?.mtype || mime.split("/")[0] || "document").replace(/Message/gi, "");
 		const stream = await downloadContentFromMessage(msg, messageType as any);
@@ -214,17 +215,17 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 	) => {
 		const media = Buffer.isBuffer(source)
 			? source
-			: /^https?:///i.test(String(source))
+			: /^https?:\/\//i.test(String(source))
 				? { url: String(source) }
 				: { url: String(source) };
 		const srcStr = String(source).toLowerCase();
-		if (/.(png|jpe?g|webp|gif)(?.*)?$/.test(srcStr)) {
+		if (/\.(png|jpe?g|webp|gif)(\?.*)?$/.test(srcStr)) {
 			return (sock as any).sendMessage(jid, { image: media, caption, ...options }, { quoted });
 		}
-		if (/.(mp4|mkv|mov|webm)(?.*)?$/.test(srcStr)) {
+		if (/\.(mp4|mkv|mov|webm)(\?.*)?$/.test(srcStr)) {
 			return (sock as any).sendMessage(jid, { video: media, caption, ...options }, { quoted });
 		}
-		if (/.(mp3|ogg|wav|m4a)(?.*)?$/.test(srcStr)) {
+		if (/\.(mp3|ogg|wav|m4a)(\?.*)?$/.test(srcStr)) {
 			return (sock as any).sendMessage(jid, { audio: media, ...options }, { quoted });
 		}
 		return (sock as any).sendMessage(jid, { document: media, caption, fileName: "file", ...options }, { quoted });

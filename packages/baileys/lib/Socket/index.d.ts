@@ -1,4 +1,4 @@
-import type { UserFacingSocketConfig, WASocket } from '../Types';
+import type { UserFacingSocketConfig, WASocket } from '../Types/index.js';
 /**
  * Creates a socket and connects it to WhatsApp.
  *

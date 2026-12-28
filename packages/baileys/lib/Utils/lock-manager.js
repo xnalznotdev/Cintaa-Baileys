@@ -1,5 +1,5 @@
-import { LiveMap } from './live-map';
-import { makeMultiKeyMutex } from './make-mutex';
+import { LiveMap } from './live-map.js';
+import { makeMultiKeyMutex } from './make-mutex.js';
 const refKey = (r) => `${r.namespace}\0${r.id}`;
 /**
  * Build a {@link LockManager} on top of the existing {@link makeMultiKeyMutex}

@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
-import { getBinaryNodeChild, S_WHATSAPP_NET } from '../WABinary';
-import { decodeMexArgo, isBinaryArgoPayload } from './mex-argo';
+import { getBinaryNodeChild, S_WHATSAPP_NET } from '../WABinary/index.js';
+import { decodeMexArgo, isBinaryArgoPayload } from './mex-argo.js';
 const wMexQuery = (variables, queryId, query, generateMessageTag) => {
     return query({
         tag: 'iq',

@@ -1,11 +1,11 @@
 import { Boom } from '@hapi/boom';
 import { randomBytes } from 'crypto';
 import { proto } from 'protococktail';
-import { isLidUser, jidNormalizedUser } from '../WABinary';
-import { sha256 } from './crypto';
-import { SECRET_ENC_TYPE } from './message-addon';
-import { messageSecretCrypto } from './message-secret-crypto';
-import { normalizeMessageContent } from './messages';
+import { isLidUser, jidNormalizedUser } from '../WABinary/index.js';
+import { sha256 } from './crypto.js';
+import { SECRET_ENC_TYPE } from './message-addon.js';
+import { messageSecretCrypto } from './message-secret-crypto.js';
+import { normalizeMessageContent } from './messages.js';
 const { EventResponseType } = proto.Message.EventResponseMessage;
 const EVENT_RESPONSES = {
     going: EventResponseType.GOING,

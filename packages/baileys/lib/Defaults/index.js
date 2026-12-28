@@ -1,8 +1,8 @@
 import { proto } from 'protococktail';
 import { dictVersion } from 'protococktail/binary';
-import { makeLibSignalRepository } from '../Signal/libsignal';
-import { Browsers } from '../Utils/browser-utils';
-import logger from '../Utils/logger';
+import { makeLibSignalRepository } from '../Signal/libsignal.js';
+import { Browsers } from '../Utils/browser-utils.js';
+import logger from '../Utils/logger.js';
 const version = [2, 3000, 1060740457];
 /** The status codes that mean you were logged out or blocked. */
 export const UNAUTHORIZED_CODES = [401, 403, 419];

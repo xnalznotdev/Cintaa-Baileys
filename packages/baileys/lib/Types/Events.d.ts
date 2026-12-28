@@ -1,18 +1,18 @@
 import type { Boom } from '@hapi/boom';
 import type { proto } from 'protococktail';
-import type { AccountNotice } from './AccountNotice';
-import type { AuthenticationCreds, LIDMapping } from './Auth';
-import type { BusinessAgentUpdate, ChatAssignmentUpdate } from './BusinessAgent';
-import type { WACallEvent } from './Call';
-import type { Chat, ChatUpdate, PresenceData } from './Chat';
-import type { ChatThemeChange } from './ChatTheme';
-import type { Contact, ContactLidChange, ContactNumberChange } from './Contact';
-import type { SharableEventNotification } from './EventNotification';
-import type { GroupMetadata, GroupParticipant, ParticipantAction, RequestJoinAction, RequestJoinMethod } from './GroupMetadata';
-import type { Label } from './Label';
-import type { LabelAssociation } from './LabelAssociation';
-import type { MessageUpsertType, MessageUserReceiptUpdate, WAMessage, WAMessageKey, WAMessageUpdate } from './Message';
-import type { ConnectionState, NewChatMessageCapInfo } from './State';
+import type { AccountNotice } from './AccountNotice.js';
+import type { AuthenticationCreds, LIDMapping } from './Auth.js';
+import type { BusinessAgentUpdate, ChatAssignmentUpdate } from './BusinessAgent.js';
+import type { WACallEvent } from './Call.js';
+import type { Chat, ChatUpdate, PresenceData } from './Chat.js';
+import type { ChatThemeChange } from './ChatTheme.js';
+import type { Contact, ContactLidChange, ContactNumberChange } from './Contact.js';
+import type { SharableEventNotification } from './EventNotification.js';
+import type { GroupMetadata, GroupParticipant, ParticipantAction, RequestJoinAction, RequestJoinMethod } from './GroupMetadata.js';
+import type { Label } from './Label.js';
+import type { LabelAssociation } from './LabelAssociation.js';
+import type { MessageUpsertType, MessageUserReceiptUpdate, WAMessage, WAMessageKey, WAMessageUpdate } from './Message.js';
+import type { ConnectionState, NewChatMessageCapInfo } from './State.js';
 /** Events needed by helpers that handle chat assignments. */
 export type AssignmentEventMap = {
     /** An agent was added, changed or removed. */

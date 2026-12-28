@@ -1,4 +1,4 @@
-import type { DownloadableMessage, WAMediaUpload } from './Message';
+import type { DownloadableMessage, WAMediaUpload } from './Message.js';
 type ChatThemeColorName = 'Royal-Blue' | 'Pearl-Indigo' | 'Dark-Cerulean' | 'Tyrian-Purple' | 'Dune-Mono' | 'Sunset-Orange' | 'Charcoal-Green' | 'Merino-Teal' | 'Persian-Plum' | 'Brown' | 'Cream' | 'Emerald' | 'Lemon' | 'Lime' | 'Pink' | 'Red' | 'Sunrise-Orange' | 'Warm-Yellow';
 type ChatThemeMinimalName = 'Default-Blue' | 'Sky-Blue' | 'Default-Mono';
 /**

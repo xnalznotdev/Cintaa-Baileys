@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'http';
 import type { Agent } from 'https';
 import { Readable } from 'stream';
-import type { HttpRequestOptions } from '../Types';
+import type { HttpRequestOptions } from '../Types/index.js';
 /** fetch's redirect statuses; a 304 with a Location is not a redirect */
 export declare const REDIRECT_STATUSES: ReadonlySet<number>;
 /** The part of an undici Dispatcher used here */

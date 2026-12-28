@@ -1,5 +1,5 @@
 import { Mutex as AsyncMutex } from 'async-mutex';
-import { LiveMap } from './live-map';
+import { LiveMap } from './live-map.js';
 export const makeMutex = () => {
     const mutex = new AsyncMutex();
     return {

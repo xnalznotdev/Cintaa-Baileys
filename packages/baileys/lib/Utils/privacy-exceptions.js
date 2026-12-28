@@ -1,5 +1,5 @@
 import { Boom } from '@hapi/boom';
-import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary';
+import { getBinaryNodeChild, getBinaryNodeChildren, isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/index.js';
 const isLid = (jid) => !!isLidUser(jid) || !!isHostedLidUser(jid);
 const isPn = (jid) => !!isPnUser(jid) || !!isHostedPnUser(jid);
 /** the code of an error WhatsApp answered with; a timeout or a closed connection has none */

@@ -1,10 +1,10 @@
 import { Boom } from '@hapi/boom';
 import { promises as fs } from 'fs';
 import { proto } from 'protococktail';
-import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary';
-import { toNumber } from './generics';
-import { normalizeMessageContent } from './messages';
-import { encryptedStream } from './messages-media';
+import { isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/index.js';
+import { toNumber } from './generics.js';
+import { normalizeMessageContent } from './messages.js';
+import { encryptedStream } from './messages-media.js';
 const CHAT_THEME_SETTING = proto.Message.ProtocolMessage.Type.CHAT_THEME_SETTING;
 /** Android ignores a theme dated further ahead of its clock than this */
 const MAX_FUTURE_MS = 5 * 60 * 1000;
