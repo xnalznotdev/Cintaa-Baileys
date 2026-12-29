@@ -1,6 +1,6 @@
-import type { SignalKeyStoreWithTransaction } from '../Types/index.js';
-import type { SignalRepositoryWithLIDStore } from '../Types/Signal.js';
-import type { ILogger } from '../Utils/logger.js';
+import type { SignalKeyStoreWithTransaction } from '../Types';
+import type { SignalRepositoryWithLIDStore } from '../Types/Signal';
+import type { ILogger } from '../Utils/logger';
 type SenderKeyMemory = {
     [deviceJid: string]: boolean;
 };

@@ -1,13 +1,13 @@
 import { Boom } from '@hapi/boom';
 import { AsyncLocalStorage } from 'async_hooks';
 import { randomBytes } from 'crypto';
-import { DEFAULT_CACHE_TTLS } from '../Defaults/index.js';
-import { runOutsideContext } from './async-context.js';
-import { Curve, signedKeyPair } from './crypto.js';
-import { delay, generateRegistrationId } from './generics.js';
-import { makeLockManager } from './lock-manager.js';
-import { PreKeyManager } from './pre-key-manager.js';
-import { SignalKeyCache } from './signal-key-cache.js';
+import { DEFAULT_CACHE_TTLS } from '../Defaults';
+import { runOutsideContext } from './async-context';
+import { Curve, signedKeyPair } from './crypto';
+import { delay, generateRegistrationId } from './generics';
+import { makeLockManager } from './lock-manager';
+import { PreKeyManager } from './pre-key-manager';
+import { SignalKeyCache } from './signal-key-cache';
 const LEGACY_NAMESPACE = '__legacy__';
 /**
  * Build the canonical heldLocks key. Uses the same `\0` (NUL) separator

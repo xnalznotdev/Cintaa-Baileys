@@ -1,9 +1,9 @@
 import { proto } from 'protococktail';
-import type { WAMessage } from '../Types/index.js';
-import type { SignalRepositoryWithLIDStore } from '../Types/Signal.js';
-import { type BinaryNode } from '../WABinary/index.js';
-import type { ILogger } from './logger.js';
-import { RetryReason } from './message-retry-manager.js';
+import type { WAMessage } from '../Types';
+import type { SignalRepositoryWithLIDStore } from '../Types/Signal';
+import { type BinaryNode } from '../WABinary';
+import type { ILogger } from './logger';
+import { RetryReason } from './message-retry-manager';
 /**
  * Finds the JID that a sender's session is stored under: the LID, if it is known.
  *

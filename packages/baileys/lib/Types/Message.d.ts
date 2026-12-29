@@ -1,15 +1,15 @@
 import { proto } from 'protococktail';
 import type { Readable } from 'stream';
 import type { URL } from 'url';
-import type { MediaType } from '../Defaults/index.js';
-import type { BinaryNode } from '../WABinary/index.js';
-import type { ChatThemeOptions } from './ChatTheme.js';
-import type { GroupMetadata } from './GroupMetadata.js';
-import type { InteractiveMessageOptions, ListOptions, NativeFlowResponseOptions, ReplyButtonsOptions, TemplateOptions } from './Interactive.js';
-import type { WAMessageAssociationType } from './MessageAssociation.js';
-import type { CacheStore, HttpRequestOptions } from './Socket.js';
+import type { MediaType } from '../Defaults';
+import type { BinaryNode } from '../WABinary';
+import type { ChatThemeOptions } from './ChatTheme';
+import type { GroupMetadata } from './GroupMetadata';
+import type { InteractiveMessageOptions, ListOptions, NativeFlowResponseOptions, ReplyButtonsOptions, TemplateOptions } from './Interactive';
+import type { WAMessageAssociationType } from './MessageAssociation';
+import type { CacheStore, HttpRequestOptions } from './Socket';
 export { proto as WAProto };
-export type { WAMessageAssociationType } from './MessageAssociation.js';
+export type { WAMessageAssociationType } from './MessageAssociation';
 /**
  * `Message.PollAddOptionMessage` (Message field 121 in WhatsApp Web): an option added to a
  * poll after it was created, carried on `messages.update` (`update.pollAddOption`) and on
@@ -104,7 +104,7 @@ export type WAGenericMediaMessage = proto.Message.IVideoMessage | proto.Message.
 export declare const WAMessageStubType: typeof proto.WebMessageInfo.StubType;
 /** How far a message got: sent, delivered, read or played. */
 export declare const WAMessageStatus: typeof proto.WebMessageInfo.Status;
-import type { ILogger } from '../Utils/logger.js';
+import type { ILogger } from '../Utils/logger';
 /** A file by its path or link. */
 export type WAMediaPayloadURL = {
     /** A local path, or an `http(s)` or `data:` link. */

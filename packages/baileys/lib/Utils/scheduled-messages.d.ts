@@ -1,6 +1,6 @@
 import { proto } from 'protococktail';
-import type { WAMessageKey } from '../Types/index.js';
-import { type BinaryNode } from '../WABinary/index.js';
+import type { WAMessageKey } from '../Types';
+import { type BinaryNode } from '../WABinary';
 /** WAWebScheduledMsgConstants.SCHEDULED_MSG_REVEAL_KEY_RETENTION_DAYS, in seconds */
 export declare const SCHEDULED_MESSAGE_RETENTION_SECONDS: number;
 /** `<meta type="scheduled_message">` on a message stanza. */

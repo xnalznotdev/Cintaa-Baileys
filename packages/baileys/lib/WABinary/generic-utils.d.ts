@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import { type BinaryNode } from './types.js';
+import { type BinaryNode } from './types';
 /**
  * Finds the children of a node with a certain tag.
  *

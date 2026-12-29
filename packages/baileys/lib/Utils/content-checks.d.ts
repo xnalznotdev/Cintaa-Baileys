@@ -1,4 +1,4 @@
-import type { ContentProblem, EventMessageOptions, PollMessageOptions } from '../Types/index.js';
+import type { ContentProblem, EventMessageOptions, PollMessageOptions } from '../Types';
 /**
  * Checks a poll against the limits of the WhatsApp apps, before you send it.
  * An app may not show a poll that breaks them. `sendMessage` still sends it, and writes the problems to the logger.

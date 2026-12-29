@@ -1,11 +1,11 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { proto } from 'protococktail';
-import { isHostedLidUser, isHostedPnUser, isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
-import { makeBoundedLRU } from './bounded-lru.js';
-import { toNumber, unixTimestampSeconds } from './generics.js';
-import { LiveMap } from './live-map.js';
-import { getMessageSecret, toMessageSecretBytes } from './message-addon.js';
-import { getContentType, normalizeMessageContent } from './messages.js';
+import { isHostedLidUser, isHostedPnUser, isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary';
+import { makeBoundedLRU } from './bounded-lru';
+import { toNumber, unixTimestampSeconds } from './generics';
+import { LiveMap } from './live-map';
+import { getMessageSecret, toMessageSecretBytes } from './message-addon';
+import { getContentType, normalizeMessageContent } from './messages';
 /** Records written to the key store in one `set` call */
 const WRITE_CHUNK_SIZE = 500;
 /** Secrets kept in memory so recent parents resolve without a key store read */

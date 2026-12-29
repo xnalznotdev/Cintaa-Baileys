@@ -12,9 +12,9 @@ export declare class LTHashMismatchError extends Error {
     readonly version: number;
     constructor(patchName: string, version: number);
 }
-import type { ChatModification, ChatMutation, Contact, CoreEventSink, InitialAppStateSyncOptions, LTHashState, WAPatchCreate, WAPatchName } from '../Types/index.js';
-import { type BinaryNode } from '../WABinary/index.js';
-import type { ILogger } from './logger.js';
+import type { ChatModification, ChatMutation, Contact, CoreEventSink, InitialAppStateSyncOptions, LTHashState, WAPatchCreate, WAPatchName } from '../Types';
+import { type BinaryNode } from '../WABinary';
+import type { ILogger } from './logger';
 type FetchAppStateSyncKey = (keyId: string) => Promise<proto.Message.IAppStateSyncKeyData | null | undefined>;
 /** The changes in a collection, by the index of each one as JSON. */
 export type ChatMutationMap = {

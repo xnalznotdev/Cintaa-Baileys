@@ -1,5 +1,5 @@
-import { isJidGroup, jidNormalizedUser } from '../WABinary/index.js';
-import { makeBoundedLRU } from './bounded-lru.js';
+import { isJidGroup, jidNormalizedUser } from '../WABinary';
+import { makeBoundedLRU } from './bounded-lru';
 // Keep only edit times, including clears. An offline snapshot may use the member's other address.
 const memberLabelTimes = new WeakMap();
 /** Remember an edit if it is current. History cannot replace a live edit in the same second. */

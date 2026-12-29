@@ -1,11 +1,11 @@
 import { Boom } from '@hapi/boom';
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
-import { isJidNewsletter } from '../WABinary/index.js';
-import { sha256 } from './crypto.js';
-import { unixTimestampSeconds } from './generics.js';
-import { getImageProcessingLibrary } from './media-image.js';
-import { encryptedStream, getStream, isAnimatedWebp } from './messages-media.js';
+import { isJidNewsletter } from '../WABinary';
+import { sha256 } from './crypto';
+import { unixTimestampSeconds } from './generics';
+import { getImageProcessingLibrary } from './media-image';
+import { encryptedStream, getStream, isAnimatedWebp } from './messages-media';
 /** WA Web: WAWebStickerPackLimits.MAX_STICKERS_PER_PACK */
 export const MAX_STICKERS_PER_PACK = 60;
 /** WA Web drops a pack with more emojis than this (WAWebParseStickerPackMessageProto: 3 per sticker) */

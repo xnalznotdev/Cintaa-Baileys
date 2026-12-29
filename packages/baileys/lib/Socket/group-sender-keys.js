@@ -1,6 +1,6 @@
 import { parseAddress, senderKeyId } from 'libsignal';
-import { makeBoundedLRU } from '../Utils/bounded-lru.js';
-import { isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidDecode, jidNormalizedUser } from '../WABinary/index.js';
+import { makeBoundedLRU } from '../Utils/bounded-lru';
+import { isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidDecode, jidNormalizedUser } from '../WABinary';
 const MAX_TRACKED_USERS = 10000;
 const isLid = (jid) => !!isLidUser(jid) || !!isHostedLidUser(jid);
 const isPn = (jid) => !!isPnUser(jid) || !!isHostedPnUser(jid);

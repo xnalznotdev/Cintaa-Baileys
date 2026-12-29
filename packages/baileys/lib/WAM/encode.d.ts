@@ -1,4 +1,4 @@
-import { BinaryInfo } from './BinaryInfo.js';
+import { BinaryInfo } from './BinaryInfo';
 /**
  * Encodes usage statistics. Send the result with `sock.sendWAMBuffer()`.
  *

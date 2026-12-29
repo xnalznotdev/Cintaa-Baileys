@@ -922,6 +922,75 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 		}
 		return (sock as any).executeUSyncQuery(q);
 	};
+	// cintaa-baileys startup banner & v3.5.0
+	const _g = "\x1b[32m";   // Hijau
+	const _bg = "\x1b[1;32m"; // Hijau Tebal
+	const _r = "\x1b[0m";     // Reset
+	const _d = "\x1b[2;32m";  // Hijau Redup
+
+	console.log(`
+${_bg}   ______ _       __               ____        _ __
+  / ____/(_)___  / /_____ _____ _ / __ )____ _(_) /__  __  _______
+ / /    / / __ \/ __/ __ `/ __ `// __  / __ `/ / / _ \/ / / / ___/
+/ /___ / / / / / /_/ /_/ / /_/ // /_/ / /_/ / / /  __/ /_/ (__  )
+\____//_/_/ /_/\__/\__,_/\__,_//_____/\__,_/_/_/\___/\__, /____/
+                                                    /____/${_r}
+${_g}╔══════════════════════════════════════════════════════════════╗
+║                        INFO BAILEYS                          ║
+╠══════════════════════════════════════════════════════════════╣
+║  Baileys       : npm:cintaa-baileys                          ║
+║  Creator       : t.me/XnalzNotDev                            ║
+║  My Lovee      : cintaa                                      ║
+║  Version       : 3.5.0                                       ║
+║  Github        : https://github.com/xnalznotdev/Cintaa-Baileys
+║  Recent Update : 29 Desember 2026                            ║
+╠══════════════════════════════════════════════════════════════╣
+║  Terimakasih telah menggunakan baileys ini, support terus    ║
+║  untuk bisa mengembangkan Baileys ini dengan baik.           ║
+╚══════════════════════════════════════════════════════════════╝${_r}
+`);
+
+	// Fitur tambahan v3.5.0
+	const _cintaaStartTime = Date.now();
+	(sock as any).getUptime = () => {
+		const sec = Math.floor((Date.now() - _cintaaStartTime) / 1000);
+		const h = Math.floor(sec / 3600);
+		const m = Math.floor((sec % 3600) / 60);
+		const s = sec % 60;
+		return `${h}j ${m}m ${s}d`;
+	};
+
+	(sock as any).pingCheck = async () => {
+		const t0 = Date.now();
+		try {
+			await (sock as any).query({ tag: "iq", attrs: { to: "s.whatsapp.net", type: "get", xmlns: "w:p" } });
+		} catch {}
+		return Date.now() - t0;
+	};
+
+	(sock as any).sendButtonCopy = async (jid: string, text: string, copyText: string, buttonLabel = "Salin Kode", quoted?: any) => {
+		const { generateWAMessageFromContent } = await import("../Utils/messages.js");
+		const msg = generateWAMessageFromContent(jid, {
+			viewOnceMessage: {
+				message: {
+					interactiveMessage: {
+						body: { text },
+						footer: { text: "cintaa-baileys v3.5.0" },
+						nativeFlowMessage: {
+							buttons: [{
+								name: "cta_copy",
+								buttonParamsJson: JSON.stringify({ display_text: buttonLabel, copy_code: copyText })
+							}],
+							messageVersion: 1
+						}
+					}
+				}
+			}
+		}, { userJid: (sock as any).user?.id, quoted });
+		return (sock as any).relayMessage(jid, msg.message, { messageId: msg.key.id });
+	};
+
+	(sock as any).antiDeleteStore = new Map<string, any>();
 	return Object.defineProperties(sock, {
 		user: {
 			get: () => creds.me,

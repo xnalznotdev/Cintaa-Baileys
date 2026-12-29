@@ -1,4 +1,4 @@
-import type { BaileysEventMap, Chat, CoreEventSink } from '../Types/index.js';
+import type { BaileysEventMap, Chat, CoreEventSink } from '../Types';
 type LabelUpdate = BaileysEventMap['group.member-tag.update'];
 /** Remember an edit if it is current. History cannot replace a live edit in the same second. */
 export declare const rememberMemberLabel: (ev: CoreEventSink, update: LabelUpdate, history?: boolean) => boolean;

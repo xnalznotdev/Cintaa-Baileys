@@ -1,4 +1,4 @@
-import type { CallStanzaHandler } from '../Call.js';
+import type { CallStanzaHandler } from '../Call';
 /**
  * Call links and incoming calls. Making and answering calls needs the `baileys-voip` package.
  *

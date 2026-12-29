@@ -1,6 +1,6 @@
-import type { WAMediaUpload } from '../Types/index.js';
-import type { ILogger } from './logger.js';
-import { type ReadOptions } from './media-stream.js';
+import type { WAMediaUpload } from '../Types';
+import type { ILogger } from './logger';
+import { type ReadOptions } from './media-stream';
 /**
  * How a file differs from the voice notes of WhatsApp's phone apps:
  *

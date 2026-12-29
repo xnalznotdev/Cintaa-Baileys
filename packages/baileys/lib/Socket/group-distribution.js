@@ -1,5 +1,5 @@
-import { sha256 } from '../Utils/crypto.js';
-import { jidDecode } from '../WABinary/index.js';
+import { sha256 } from '../Utils/crypto';
+import { jidDecode } from '../WABinary';
 // WAWebPhashUtils.phashV2 uses Wid.toString({legacy:true, formatFull:true}),
 // including the zero agent and device, then encodes six bytes of the digest.
 export function groupDistributionHash(devices, meLid) {

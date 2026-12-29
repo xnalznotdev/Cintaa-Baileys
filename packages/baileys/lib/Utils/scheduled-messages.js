@@ -1,9 +1,9 @@
 import { randomBytes, randomUUID } from 'crypto';
 import { proto } from 'protococktail';
-import { getBinaryNodeChild, getBinaryNodeChildren, jidNormalizedUser } from '../WABinary/index.js';
-import { aesDecryptGCM, aesEncryptGCM } from './crypto.js';
-import { isViewOnceContent } from './future-proof-message.js';
-import { normalizeMessageContent } from './messages.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, jidNormalizedUser } from '../WABinary';
+import { aesDecryptGCM, aesEncryptGCM } from './crypto';
+import { isViewOnceContent } from './future-proof-message';
+import { normalizeMessageContent } from './messages';
 /** WAWebScheduledMsgConstants.SCHEDULED_MSG_REVEAL_KEY_BYTES */
 const REVEAL_KEY_BYTES = 32;
 /** WAWebScheduledMsgConstants.SCHEDULED_MSG_REVEAL_KEY_IV_BYTES */

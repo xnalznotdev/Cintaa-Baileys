@@ -1,4 +1,4 @@
-import type { WAMediaUpload } from '../Types/index.js';
+import type { WAMediaUpload } from '../Types';
 /** The bytes of a chunk. A stream of the caller can give strings or other byte views, not only Buffers */
 export declare const chunkToBuffer: (chunk: Buffer | ArrayBufferView | Uint8Array | string) => Buffer;
 export type ReadOptions = RequestInit & {

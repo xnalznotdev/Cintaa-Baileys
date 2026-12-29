@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import {} from './types.js';
+import {} from './types';
 // some extra useful utilities
 const indexCache = new WeakMap();
 /**

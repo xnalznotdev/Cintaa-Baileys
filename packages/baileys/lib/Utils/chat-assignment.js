@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { isLidUser, isPnUser, jidDecode, jidNormalizedUser } from '../WABinary/index.js';
+import { isLidUser, isPnUser, jidDecode, jidNormalizedUser } from '../WABinary';
 export const agentIdOf = (agent) => {
     const id = typeof agent === 'string' ? agent : agent?.id;
     if (!id?.trim())

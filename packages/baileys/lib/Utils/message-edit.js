@@ -1,8 +1,8 @@
-import { isJidBroadcast, isJidGroup, isJidNewsletter, jidNormalizedUser } from '../WABinary/index.js';
-import { getFutureProofMessage } from './future-proof-message.js';
-import { toNumber } from './generics.js';
-import { getContentType, normalizeMessageContent } from './messages.js';
-import { getContextInfo } from './wire-content.js';
+import { isJidBroadcast, isJidGroup, isJidNewsletter, jidNormalizedUser } from '../WABinary';
+import { getFutureProofMessage } from './future-proof-message';
+import { toNumber } from './generics';
+import { getContentType, normalizeMessageContent } from './messages';
+import { getContextInfo } from './wire-content';
 /** Media whose edit only changes the caption (WAWebMessageEditUtils.getMsgEditType) */
 const CAPTIONED_MEDIA = ['imageMessage', 'videoMessage', 'documentMessage'];
 const isPollCreation = (type) => type.startsWith('pollCreationMessage');

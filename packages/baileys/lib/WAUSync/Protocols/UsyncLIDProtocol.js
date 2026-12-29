@@ -1,4 +1,4 @@
-import { getBinaryNodeChild } from '../../WABinary/index.js';
+import { getBinaryNodeChild } from '../../WABinary';
 export class USyncLIDProtocol {
     constructor() {
         this.name = 'lid';

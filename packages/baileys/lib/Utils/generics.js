@@ -2,11 +2,11 @@ import { Boom } from '@hapi/boom';
 import { createHash, randomBytes, randomFillSync, randomInt } from 'crypto';
 import { proto } from 'protococktail';
 const baileysVersion = [2, 3000, 1060740457];
-import { DisconnectReason } from '../Types/index.js';
-import { getAllBinaryNodeChildren, getBinaryNodeChild, jidDecode } from '../WABinary/index.js';
-import { sha256 } from './crypto.js';
-import { httpFetch } from './http-request.js';
-import { requestWaWebVersion, VERSION_FETCH_TIMEOUT_MS } from './wa-web-version.js';
+import { DisconnectReason } from '../Types';
+import { getAllBinaryNodeChildren, getBinaryNodeChild, jidDecode } from '../WABinary';
+import { sha256 } from './crypto';
+import { httpFetch } from './http-request';
+import { requestWaWebVersion, VERSION_FETCH_TIMEOUT_MS } from './wa-web-version';
 /**
  * Saves binary data in JSON and reads it back. Pass `replacer` to `JSON.stringify()` and `reviver` to
  * `JSON.parse()` when you store credentials or keys as JSON.

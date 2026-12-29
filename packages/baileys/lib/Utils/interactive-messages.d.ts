@@ -1,7 +1,7 @@
 import { proto } from 'protococktail';
-import type { InteractiveMessageOptions, InteractiveResponse, ListOptions, ListSection, NativeFlowButton, NativeFlowOptions, NativeFlowResponseOptions, PaymentButton, ReplyButton, ReplyButtonsOptions, TemplateButton, TemplateOptions, WAMediaUpload, WAMessage, WAMessageContent } from '../Types/index.js';
-import { type BinaryNode } from '../WABinary/index.js';
-import type { ILogger } from './logger.js';
+import type { InteractiveMessageOptions, InteractiveResponse, ListOptions, ListSection, NativeFlowButton, NativeFlowOptions, NativeFlowResponseOptions, PaymentButton, ReplyButton, ReplyButtonsOptions, TemplateButton, TemplateOptions, WAMediaUpload, WAMessage, WAMessageContent } from '../Types';
+import { type BinaryNode } from '../WABinary';
+import type { ILogger } from './logger';
 /** Uploads one media item and returns the message content holding it. */
 export type InteractiveMediaPreparer = (media: {
     image: WAMediaUpload;

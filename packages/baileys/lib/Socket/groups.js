@@ -1,10 +1,10 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { QueryIds, WAMessageAddressingMode, WAMessageStubType, XWAPaths } from '../Types/index.js';
-import { generateMessageIDV2, getGroupMetadataUsernames, unixTimestampSeconds } from '../Utils/index.js';
-import { areJidsSameUser, getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
-import { makeChatsSocket } from './chats.js';
-import { executeWMexQuery } from './mex.js';
+import { QueryIds, WAMessageAddressingMode, WAMessageStubType, XWAPaths } from '../Types';
+import { generateMessageIDV2, getGroupMetadataUsernames, unixTimestampSeconds } from '../Utils';
+import { areJidsSameUser, getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, isHostedLidUser, isHostedPnUser, isJidGroup, isLidUser, isPnUser, jidEncode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary';
+import { makeChatsSocket } from './chats';
+import { executeWMexQuery } from './mex';
 export const isLidJid = (jid) => Boolean(isLidUser(jid) || isHostedLidUser(jid));
 export const isPnJid = (jid) => Boolean(isPnUser(jid) || isHostedPnUser(jid));
 /** adds the pair when one of the two is a LID and the other a phone number */

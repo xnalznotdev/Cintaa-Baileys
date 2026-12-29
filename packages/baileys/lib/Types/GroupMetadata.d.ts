@@ -1,6 +1,6 @@
 import type { proto } from 'protococktail';
-import type { Contact } from './Contact.js';
-import type { WAMessageAddressingMode } from './Message.js';
+import type { Contact } from './Contact';
+import type { WAMessageAddressingMode } from './Message';
 /** A member of a group. */
 export type GroupParticipant = Contact & {
     /** True on a legacy private-invite add event that still requires approval. */

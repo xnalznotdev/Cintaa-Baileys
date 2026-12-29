@@ -1,4 +1,4 @@
-import { runOutsideContext } from './async-context.js';
+import { runOutsideContext } from './async-context';
 const SWEEP_INTERVAL_MS = 30000;
 /** Entries a sweep looks at before the event loop gets a turn; well under a millisecond of work */
 const SWEEP_BATCH_SIZE = 2000;

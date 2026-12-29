@@ -1,8 +1,8 @@
-import './legacy-crypto.js';
-import * as keyhelper from './keyhelper.js';
-import { SenderKeyDistributionMessage } from './sender-key-distribution-message.js';
-import { SenderKeyName } from './sender-key-name.js';
-import { SenderKeyRecord } from './sender-key-record.js';
+import './legacy-crypto';
+import * as keyhelper from './keyhelper';
+import { SenderKeyDistributionMessage } from './sender-key-distribution-message';
+import { SenderKeyName } from './sender-key-name';
+import { SenderKeyRecord } from './sender-key-record';
 export class GroupSessionBuilder {
     constructor(senderKeyStore) {
         this.senderKeyStore = senderKeyStore;

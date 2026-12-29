@@ -1,5 +1,5 @@
-import type { CacheStore, WAMessage } from '../Types/index.js';
-import type { ILogger } from './logger.js';
+import type { CacheStore, WAMessage } from '../Types';
+import type { ILogger } from './logger';
 /** result of {@link claimInboundMessage}, `key` is set only when this call marked the message */
 export type InboundClaim = {
     /** true when an earlier stanza already claimed the message */
