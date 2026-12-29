@@ -1,7 +1,7 @@
 import { promisify } from 'util';
 import { inflate } from 'zlib';
-import * as constants from './constants';
-import { jidEncode, WAJIDDomains } from './jid-utils';
+import * as constants from './constants.js';
+import { jidEncode, WAJIDDomains } from './jid-utils.js';
 const inflatePromise = promisify(inflate);
 /**
  * Removes the first byte of a frame, and decompresses the rest if that byte says so.

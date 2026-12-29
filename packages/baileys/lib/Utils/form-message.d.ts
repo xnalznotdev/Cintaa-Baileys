@@ -1,5 +1,5 @@
 import type { proto } from 'protococktail';
-import type { FormAnswers, FormOptions } from '../Types';
+import type { FormAnswers, FormOptions } from '../Types/index.js';
 /** Button and flow name of a form that travels inside the message (WAWebInteractiveMessagesNativeFlowName) */
 export declare const FORM_NATIVE_FLOW = "form_message";
 /**

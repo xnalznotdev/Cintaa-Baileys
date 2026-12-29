@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import type { LIDMapping, StatusAudience } from '../Types';
+import type { LIDMapping, StatusAudience } from '../Types/index.js';
 /**
  * Builds the mark that shows viewers which list a status was shared with. `sendMessage()` does this for you when
  * you set `statusAudience`.

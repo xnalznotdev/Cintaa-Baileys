@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
-import { isJidBot, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast } from '../WABinary';
-import { getAudioDuration, getStream } from './messages-media';
+import { isJidBot, isJidMetaAI, isJidNewsletter, isJidStatusBroadcast } from '../WABinary/index.js';
+import { getAudioDuration, getStream } from './messages-media.js';
 /** WAWebSoundStickerUtils.MAX_STICKER_AUDIO_BYTES */
 const MAX_STICKER_SOUND_BYTES = 1000000;
 /** default of WA Web's `sound_sticker_max_sound_duration_ms` */

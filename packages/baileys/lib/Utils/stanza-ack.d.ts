@@ -1,4 +1,4 @@
-import type { BinaryNode } from '../WABinary';
+import type { BinaryNode } from '../WABinary/index.js';
 /**
  * Builds the stanza that tells WhatsApp you got a stanza, like WhatsApp Web (`WAWebHandleMsgSendAck`).
  *

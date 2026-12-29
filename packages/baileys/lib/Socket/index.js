@@ -1,5 +1,5 @@
-import { DEFAULT_CONNECTION_CONFIG } from '../Defaults';
-import { makeCommunitiesSocket } from './communities';
+import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
+import { makeCommunitiesSocket } from './communities.js';
 /**
  * Creates a socket and connects it to WhatsApp.
  *
@@ -786,127 +786,82 @@ const makeWASocket = (config) => {
         return sock.executeUSyncQuery(q);
     };
     // cintaa-baileys startup banner & v3.5.0
-    const _g = "\x1b[32m"; // Hijau
-    const _bg = "\x1b[1;32m"; // Hijau Tebal
-    const _r = "\x1b[0m"; // Reset
-    const _d = "\x1b[2;32m"; // Hijau Redup
-    console.log(`
-${_bg}   ______ _       __               ____        _ __
-  / ____/(_)___  / /_____ _____ _ / __ )____ _(_) /__  __  _______
- / /    / / __ \/ __/ __ ` / __ `// __  / __ ` / / /, _, / / / / ___/
-        / /___ / / / / / /_/ / _ / / /_ /
-    );
-}; // /_/ / /_/ / / /  __/ /_/ (__  )
-____ //_/_/ /_/\__/\__,_/\__,_//_____/\__,_/_/_/\___/\__, /____/
-    / ____ / $;
-{
-    _r;
-}
-$;
-{
-    _g;
-}
-INFO;
-BAILEYS;
-Baileys: npm: cintaa - baileys;
-Creator: t.me / XnalzNotDev;
-My;
-Lovee: cintaa;
-Version: 3.5;
-.0;
-Github: https: ; //github.com/xnalznotdev/Cintaa-Baileys
-Recent;
-Update: 29;
-Desember;
-2026;
-Terimakasih;
-telah;
-menggunakan;
-baileys;
-ini, support;
-terus;
-untuk;
-bisa;
-mengembangkan;
-Baileys;
-ini;
-dengan;
-baik.;
-$;
-{
-    _r;
-}
-`);
-
-	// Fitur tambahan v3.5.0
-	const _cintaaStartTime = Date.now();
-	(sock as any).getUptime = () => {
-		const sec = Math.floor((Date.now() - _cintaaStartTime) / 1000);
-		const h = Math.floor(sec / 3600);
-		const m = Math.floor((sec % 3600) / 60);
-		const s = sec % 60;
-		return `;
-$;
-{
-    h;
-}
-j;
-$;
-{
-    m;
-}
-m;
-$;
-{
-    s;
-}
-d `;
-	};
-
-	(sock as any).pingCheck = async () => {
-		const t0 = Date.now();
-		try {
-			await (sock as any).query({ tag: "iq", attrs: { to: "s.whatsapp.net", type: "get", xmlns: "w:p" } });
-		} catch {}
-		return Date.now() - t0;
-	};
-
-	(sock as any).sendButtonCopy = async (jid: string, text: string, copyText: string, buttonLabel = "Salin Kode", quoted?: any) => {
-		const { generateWAMessageFromContent } = await import("../Utils/messages.js");
-		const msg = generateWAMessageFromContent(jid, {
-			viewOnceMessage: {
-				message: {
-					interactiveMessage: {
-						body: { text },
-						footer: { text: "cintaa-baileys v3.5.0" },
-						nativeFlowMessage: {
-							buttons: [{
-								name: "cta_copy",
-								buttonParamsJson: JSON.stringify({ display_text: buttonLabel, copy_code: copyText })
-							}],
-							messageVersion: 1
-						}
-					}
-				}
-			}
-		}, { userJid: (sock as any).user?.id, quoted });
-		return (sock as any).relayMessage(jid, msg.message, { messageId: msg.key.id });
-	};
-
-	(sock as any).antiDeleteStore = new Map<string, any>();
-	return Object.defineProperties(sock, {
-		user: {
-			get: () => creds.me,
-			enumerable: true,
-			configurable: true
-		},
-		status: {
-			get: sock.getStatus,
-			enumerable: true,
-			configurable: true
-		}
-	}) as typeof sock & Pick<WASocket, 'status'>
-}
-
-export default makeWASocket
-;
+    const _g = "\x1b[32m";
+    const _bg = "\x1b[1;32m";
+    const _r = "\x1b[0m";
+    console.log([
+        "",
+        _bg + "   ______ _       __               ____        _ __" + _r,
+        _bg + "  / ____/(_)___  / /_____ _____ _ / __ )____ _(_) /__  __  _______" + _r,
+        _bg + " / /    / / __ \\/ __/ __  / __  // __  / __  / / / _ \\/ / / / ___/" + _r,
+        _bg + "/ /___ / / / / / /_/ /_/ / /_/ // /_/ / /_/ / / /  __/ /_/ (__  )" + _r,
+        _bg + "\\____//_/_/ /_/\\__/\\__,_/\\__,_//_____/\\__,_/_/_/\\___/\\__, /____/" + _r,
+        _bg + "                                                    /____/" + _r,
+        _g + "╔══════════════════════════════════════════════════════════════╗" + _r,
+        _g + "║                        INFO BAILEYS                          ║" + _r,
+        _g + "╠══════════════════════════════════════════════════════════════╣" + _r,
+        _g + "║  Baileys       : npm:cintaa-baileys                          ║" + _r,
+        _g + "║  Creator       : t.me/XnalzNotDev                            ║" + _r,
+        _g + "║  My Lovee      : cintaa                                      ║" + _r,
+        _g + "║  Version       : 3.5.0                                       ║" + _r,
+        _g + "║  Github        : https://github.com/xnalznotdev/Cintaa-Baileys" + _r,
+        _g + "║  Recent Update : 29 Desember 2026                            ║" + _r,
+        _g + "╠══════════════════════════════════════════════════════════════╣" + _r,
+        _g + "║  Terimakasih telah menggunakan baileys ini, support terus    ║" + _r,
+        _g + "║  untuk bisa mengembangkan Baileys ini dengan baik.           ║" + _r,
+        _g + "╚══════════════════════════════════════════════════════════════╝" + _r,
+        ""
+    ].join("\n"));
+    // Fitur tambahan v3.5.0
+    const _cintaaStartTime = Date.now();
+    sock.getUptime = () => {
+        const sec = Math.floor((Date.now() - _cintaaStartTime) / 1000);
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return h + "j " + m + "m " + s + "d";
+    };
+    sock.pingCheck = async () => {
+        const t0 = Date.now();
+        try {
+            await sock.query({ tag: "iq", attrs: { to: "s.whatsapp.net", type: "get", xmlns: "w:p" } });
+        }
+        catch { }
+        return Date.now() - t0;
+    };
+    sock.sendButtonCopy = async (jid, text, copyText, buttonLabel = "Salin Kode", quoted) => {
+        const { generateWAMessageFromContent } = await import("../Utils/messages.js");
+        const msg = generateWAMessageFromContent(jid, {
+            viewOnceMessage: {
+                message: {
+                    interactiveMessage: {
+                        body: { text },
+                        footer: { text: "cintaa-baileys v3.5.0" },
+                        nativeFlowMessage: {
+                            buttons: [{
+                                    name: "cta_copy",
+                                    buttonParamsJson: JSON.stringify({ display_text: buttonLabel, copy_code: copyText })
+                                }],
+                            messageVersion: 1
+                        }
+                    }
+                }
+            }
+        }, { userJid: sock.user?.id, quoted });
+        return sock.relayMessage(jid, msg.message, { messageId: msg.key.id });
+    };
+    sock.antiDeleteStore = new Map();
+    return Object.defineProperties(sock, {
+        user: {
+            get: () => creds.me,
+            enumerable: true,
+            configurable: true
+        },
+        status: {
+            get: sock.getStatus,
+            enumerable: true,
+            configurable: true
+        }
+    });
+};
+export default makeWASocket;

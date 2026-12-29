@@ -1,6 +1,6 @@
-import type { LIDMapping } from '../Types';
-import type { PrivacyExceptions, PrivacyExceptionUser, WAPrivacyExceptionCategory } from '../Types/Chat';
-import { type BinaryNode } from '../WABinary';
+import type { LIDMapping } from '../Types/index.js';
+import type { PrivacyExceptions, PrivacyExceptionUser, WAPrivacyExceptionCategory } from '../Types/Chat.js';
+import { type BinaryNode } from '../WABinary/index.js';
 /** the code of an error WhatsApp answered with; a timeout or a closed connection has none */
 export declare const refusalCode: (err: unknown) => number | undefined;
 /** asks for the list of one category (WASmaxPrivacyGetContactBlacklistRPC) */

@@ -1,5 +1,5 @@
 import type { proto } from 'protococktail';
-import type { LIDMappingStore } from '../Signal/lid-mapping';
+import type { LIDMappingStore } from '../Signal/lid-mapping.js';
 type DecryptGroupSignalOpts = {
     group: string;
     authorJid: string;

@@ -1,6 +1,6 @@
-import './legacy-crypto';
-import { SenderChainKey } from './sender-chain-key';
-import { SenderMessageKey } from './sender-message-key';
+import './legacy-crypto.js';
+import { SenderChainKey } from './sender-chain-key.js';
+import { SenderMessageKey } from './sender-message-key.js';
 export class SenderKeyState {
     constructor(id, iteration, chainKey, signatureKeyPair, signatureKeyPublic, signatureKeyPrivate, senderKeyStateStructure) {
         this.MAX_MESSAGE_KEYS = 2000;

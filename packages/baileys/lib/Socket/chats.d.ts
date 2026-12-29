@@ -1,12 +1,12 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import type { BotListInfo, BusinessAgent, CacheStore, ChatModification, ChatNoteInput, MessageUpsertType, PrivacyExceptions, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyExceptionCategory, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types';
-import type { ResolvedUsername, UsernameAvailability, UsernameInfo, UsernameUpdate } from '../Types';
+import type { BotListInfo, BusinessAgent, CacheStore, ChatModification, ChatNoteInput, MessageUpsertType, PrivacyExceptions, SocketConfig, WABusinessProfile, WAMediaUpload, WAMessage, WAPatchCreate, WAPresence, WAPrivacyCallValue, WAPrivacyExceptionCategory, WAPrivacyGroupAddValue, WAPrivacyMessagesValue, WAPrivacyOnlineValue, WAPrivacyValue, WAReadReceiptsValue } from '../Types/index.js';
+import type { ResolvedUsername, UsernameAvailability, UsernameInfo, UsernameUpdate } from '../Types/index.js';
 import type { QuickReplyAction } from '../Types/Bussines.js';
-import type { LabelActionBody } from '../Types/Label';
-import { MessageSecretStore } from '../Utils/message-secret-store';
-import { type BinaryNode } from '../WABinary';
-import { USyncQuery, type USyncQueryResultList } from '../WAUSync';
+import type { LabelActionBody } from '../Types/Label.js';
+import { MessageSecretStore } from '../Utils/message-secret-store.js';
+import { type BinaryNode } from '../WABinary/index.js';
+import { USyncQuery, type USyncQueryResultList } from '../WAUSync/index.js';
 export declare const buildProfilePictureQueryContent: (type: "preview" | "image", tcTokenContent?: BinaryNode[]) => BinaryNode[];
 export declare const makeChatsSocket: (config: SocketConfig) => {
     serverProps: {
@@ -26,9 +26,9 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
         startTime: number;
     }, timeoutMs?: number) => Promise<string | undefined>;
     getBotListV2: () => Promise<BotListInfo[]>;
-    messageMutex: import("../Utils/make-mutex").KeyedMutex;
-    receiptMutex: import("../Utils/make-mutex").KeyedMutex;
-    appStatePatchMutex: import("../Utils/make-mutex").KeyedMutex;
+    messageMutex: import("../Utils/make-mutex.js").KeyedMutex;
+    receiptMutex: import("../Utils/make-mutex.js").KeyedMutex;
+    appStatePatchMutex: import("../Utils/make-mutex.js").KeyedMutex;
     notificationMutex: {
         mutex<T>(code: () => Promise<T> | T): Promise<T>;
     };
@@ -88,8 +88,8 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
     updateReadReceiptsPrivacy: (value: WAReadReceiptsValue) => Promise<void>;
     updateGroupsAddPrivacy: (value: WAPrivacyGroupAddValue) => Promise<void>;
     updateDefaultDisappearingMode: (duration: number) => Promise<void>;
-    fetchDefaultDisappearingMode: () => Promise<import("../Utils/account-notifications").DefaultDisappearingMode>;
-    fetchAccountDisclosures: () => Promise<import("..").AccountDisclosure[]>;
+    fetchDefaultDisappearingMode: () => Promise<import("../Utils/account-notifications.js").DefaultDisappearingMode>;
+    fetchAccountDisclosures: () => Promise<import("../index.js").AccountDisclosure[]>;
     getBusinessProfile: (jid: string) => Promise<WABusinessProfile | void>;
     resyncAppState: (collections: readonly ("critical_unblock_low" | "regular_high" | "regular_low" | "critical_block" | "regular")[], isInitialSync: boolean) => Promise<void>;
     chatModify: (mod: ChatModification, jid: string) => Promise<void>;
@@ -118,9 +118,9 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
     addOrEditQuickReply: (quickReply: QuickReplyAction) => Promise<void>;
     removeQuickReply: (timestamp: string) => Promise<void>;
     type: "md";
-    ws: import("./Client").WebSocketClient;
-    ev: import("..").BaileysEventEmitter<import("..").BaileysEventMap> & {
-        process(handler: (events: Partial<import("..").BaileysEventMap>) => void | Promise<void>): () => void;
+    ws: import("./Client/index.js").WebSocketClient;
+    ev: import("../index.js").BaileysEventEmitter<import("../index.js").BaileysEventMap> & {
+        process(handler: (events: Partial<import("../index.js").BaileysEventMap>) => void | Promise<void>): () => void;
         buffer(): void;
         createBufferedFunction<A extends any[], T>(work: (...args: A) => Promise<T>): (...args: A) => Promise<T>;
         flush(): boolean;
@@ -128,11 +128,11 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
         destroy(): void;
     };
     authState: {
-        creds: import("..").AuthenticationCreds;
-        keys: import("..").SignalKeyStoreWithRecordTransaction;
+        creds: import("../index.js").AuthenticationCreds;
+        keys: import("../index.js").SignalKeyStoreWithRecordTransaction;
     };
-    signalRepository: import("..").SignalRepositoryWithLIDStore;
-    user: import("..").Contact | undefined;
+    signalRepository: import("../index.js").SignalRepositoryWithLIDStore;
+    user: import("../index.js").Contact | undefined;
     generateMessageTag: () => string;
     query: (node: BinaryNode, timeoutMs?: number) => Promise<BinaryNode>;
     waitForMessage: <T>(msgId: string, timeoutMs?: number | undefined) => Promise<T>;
@@ -144,7 +144,7 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
     connect: () => Promise<void>;
     disconnect: (error?: Error) => Promise<void>;
     destroy: (error?: Error) => Promise<void>;
-    getStatus: () => import("..").SocketStatus;
+    getStatus: () => import("../index.js").SocketStatus;
     registerSocketEndHandler: (handler: (error: Error | undefined) => void | Promise<void>) => void;
     registerConnectionEndHandler: (handler: (error: Error | undefined) => void | Promise<void>) => void;
     onUnexpectedError: (err: Error | Boom, msg: string) => void;
@@ -152,22 +152,22 @@ export declare const makeChatsSocket: (config: SocketConfig) => {
     uploadPreKeysToServerIfRequired: () => Promise<void>;
     digestKeyBundle: () => Promise<void>;
     rotateSignedPreKey: () => Promise<void>;
-    refreshMediaConn: (forceGet?: boolean) => Promise<import("..").MediaConnInfo>;
+    refreshMediaConn: (forceGet?: boolean) => Promise<import("../index.js").MediaConnInfo>;
     getMediaHost: () => string;
     requestPairingCode: (phoneNumber: string, customPairingCode?: string) => Promise<string>;
     updateServerTimeOffset: ({ attrs }: BinaryNode) => void;
     sendUnifiedSession: () => Promise<void>;
-    wamBuffer: import("..").BinaryInfo;
-    waitForConnectionUpdate: (check: (update: Partial<import("..").ConnectionState>) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
+    wamBuffer: import("../index.js").BinaryInfo;
+    waitForConnectionUpdate: (check: (update: Partial<import("../index.js").ConnectionState>) => Promise<boolean | undefined>, timeoutMs?: number) => Promise<void>;
     sendWAMBuffer: (wamBuffer: Buffer) => Promise<BinaryNode>;
-    executeUSyncQuery: (usyncQuery: USyncQuery) => Promise<import("..").USyncQueryResult | undefined>;
+    executeUSyncQuery: (usyncQuery: USyncQuery) => Promise<import("../index.js").USyncQueryResult | undefined>;
     onWhatsApp: (...phoneNumber: string[]) => Promise<{
         jid: string;
         exists: boolean;
         lid?: string;
     }[] | undefined>;
-    learnLIDMappings: (pairs: import("..").LIDMapping[]) => Promise<void>;
-    fetchAccountReachoutTimelock: () => Promise<import("..").ReachoutTimelockState>;
-    fetchNewChatMessageCap: () => Promise<import("..").NewChatMessageCapInfo>;
-    fetchNewChatThreadCap: () => Promise<import("..").NewChatThreadCapInfo>;
+    learnLIDMappings: (pairs: import("../index.js").LIDMapping[]) => Promise<void>;
+    fetchAccountReachoutTimelock: () => Promise<import("../index.js").ReachoutTimelockState>;
+    fetchNewChatMessageCap: () => Promise<import("../index.js").NewChatMessageCapInfo>;
+    fetchNewChatThreadCap: () => Promise<import("../index.js").NewChatThreadCapInfo>;
 };

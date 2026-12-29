@@ -1,8 +1,8 @@
 import { proto } from 'protococktail';
-import type { LIDMappingStore } from '../Signal/lid-mapping';
-import type { ChatMutation, SignalKeyStore, WAMessage, WAMessageKey } from '../Types';
-import type { ILogger } from './logger';
-import { type MessageAddonParent } from './message-addon';
+import type { LIDMappingStore } from '../Signal/lid-mapping.js';
+import type { ChatMutation, SignalKeyStore, WAMessage, WAMessageKey } from '../Types/index.js';
+import type { ILogger } from './logger.js';
+import { type MessageAddonParent } from './message-addon.js';
 /**
  * Reads the disappearing messages timer a message was sent with.
  *

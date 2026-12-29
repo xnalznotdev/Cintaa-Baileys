@@ -1,7 +1,7 @@
 import { proto } from 'protococktail';
-import type { CommentOptions, EventEditOptions, EventResponseOptions, PollVoteOptions } from '../Types';
-import { type BinaryNodeAttributes } from '../WABinary';
-import { type AddonJidPair } from './message-secret-crypto';
+import type { CommentOptions, EventEditOptions, EventResponseOptions, PollVoteOptions } from '../Types/index.js';
+import { type BinaryNodeAttributes } from '../WABinary/index.js';
+import { type AddonJidPair } from './message-secret-crypto.js';
 /**
  * Builds an encrypted poll vote. `sendMessage()` with `pollVote` does this for you, and finds the secret and the
  * JIDs.

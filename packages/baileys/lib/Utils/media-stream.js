@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { addAbortSignal } from 'stream';
-import { getStream } from './messages-media';
+import { getStream } from './messages-media.js';
 /** The bytes of a chunk. A stream of the caller can give strings or other byte views, not only Buffers */
 export const chunkToBuffer = (chunk) => Buffer.isBuffer(chunk)
     ? chunk

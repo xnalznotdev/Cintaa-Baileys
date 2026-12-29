@@ -1,4 +1,4 @@
-import type { GroupMetadata, UsernameUpdate, WAMessageKey } from '../Types';
+import type { GroupMetadata, UsernameUpdate, WAMessageKey } from '../Types/index.js';
 /** Why WhatsApp doesn't accept a username. */
 export type UsernameValidationError = 'INVALID_CHARACTER' | 'INVALID_LENGTH' | 'INVALID_NO_LETTERS' | 'INVALID_PERIODS' | 'INVALID_DOMAIN_SUFFIX' | 'INVALID_WWW_PREFIX' | 'INVALID_WORD';
 /**

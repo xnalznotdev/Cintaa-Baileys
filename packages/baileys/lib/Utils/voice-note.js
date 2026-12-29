@@ -7,9 +7,9 @@ import { join } from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { fileURLToPath } from 'url';
-import { bufferSource, fileSource, OGG_MAX_PAGE_SIZE, oggCrc, parseOggPage } from './audio-duration';
-import { generateMessageIDV2 } from './generics';
-import { readChunks } from './media-stream';
+import { bufferSource, fileSource, OGG_MAX_PAGE_SIZE, oggCrc, parseOggPage } from './audio-duration.js';
+import { generateMessageIDV2 } from './generics.js';
+import { readChunks } from './media-stream.js';
 /** the Opus packets that end or go on in one Ogg page, as slices of `data` */
 const splitOggPage = (data, page) => {
     const packets = [];

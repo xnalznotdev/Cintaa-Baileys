@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import { isLidUser, isPnUser } from '../WABinary';
+import { isLidUser, isPnUser } from '../WABinary/index.js';
 /**
  * Process contactAction and return events to emit.
  * Pure function - no side effects.

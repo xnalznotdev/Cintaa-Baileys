@@ -1,4 +1,4 @@
-import type { WAMessage, WAMessageUpdate } from '../Types';
+import type { WAMessage, WAMessageUpdate } from '../Types/index.js';
 /**
  * Applies an edit from `messages.update` to the message it changes, by the rules of WhatsApp Web.
  *

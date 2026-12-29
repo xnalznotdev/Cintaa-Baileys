@@ -1,10 +1,10 @@
 import type Long from 'long';
 import type { proto } from 'protococktail';
 import type { Transform } from 'stream';
-import type { MediaType } from '../../Defaults';
-import type { DownloadMediaMessageContext } from '../../Utils/messages';
-import type { MediaDownloadOptions } from '../../Utils/messages-media';
-import type { AnyMessageContent, DownloadableMessage, MediaConnInfo, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SendGroupHistoryOptions, SendGroupHistoryResult, WAMediaUploadFunction, WAMessage, WAMessageKey } from '../Message';
+import type { MediaType } from '../../Defaults/index.js';
+import type { DownloadMediaMessageContext } from '../../Utils/messages.js';
+import type { MediaDownloadOptions } from '../../Utils/messages-media.js';
+import type { AnyMessageContent, DownloadableMessage, MediaConnInfo, MessageReceiptType, MessageRelayOptions, MiscMessageGenerationOptions, SendGroupHistoryOptions, SendGroupHistoryResult, WAMediaUploadFunction, WAMessage, WAMessageKey } from '../Message.js';
 /** A message to star or unstar. */
 export type StarredMessageKey = {
     /** The message ID. */
