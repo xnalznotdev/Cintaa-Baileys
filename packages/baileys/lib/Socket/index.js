@@ -785,34 +785,41 @@ const makeWASocket = (config) => {
         }
         return sock.executeUSyncQuery(q);
     };
-    // cintaa-baileys startup banner & v3.5.0
+    // cintaa-baileys startup banner & v3.5.2
     const _g = "\x1b[32m";
     const _bg = "\x1b[1;32m";
     const _r = "\x1b[0m";
     console.log([
         "",
-        _bg + "   ______ _       __               ____        _ __" + _r,
-        _bg + "  / ____/(_)___  / /_____ _____ _ / __ )____ _(_) /__  __  _______" + _r,
-        _bg + " / /    / / __ \\/ __/ __  / __  // __  / __  / / / _ \\/ / / / ___/" + _r,
-        _bg + "/ /___ / / / / / /_/ /_/ / /_/ // /_/ / /_/ / / /  __/ /_/ (__  )" + _r,
-        _bg + "\\____//_/_/ /_/\\__/\\__,_/\\__,_//_____/\\__,_/_/_/\\___/\\__, /____/" + _r,
-        _bg + "                                                    /____/" + _r,
-        _g + "╔══════════════════════════════════════════════════════════════╗" + _r,
-        _g + "║                        INFO BAILEYS                          ║" + _r,
-        _g + "╠══════════════════════════════════════════════════════════════╣" + _r,
-        _g + "║  Baileys       : npm:cintaa-baileys                          ║" + _r,
-        _g + "║  Creator       : t.me/XnalzNotDev                            ║" + _r,
-        _g + "║  My Lovee      : cintaa                                      ║" + _r,
-        _g + "║  Version       : 3.5.0                                       ║" + _r,
-        _g + "║  Github        : https://github.com/xnalznotdev/Cintaa-Baileys" + _r,
-        _g + "║  Recent Update : 29 Desember 2026                            ║" + _r,
-        _g + "╠══════════════════════════════════════════════════════════════╣" + _r,
-        _g + "║  Terimakasih telah menggunakan baileys ini, support terus    ║" + _r,
-        _g + "║  untuk bisa mengembangkan Baileys ini dengan baik.           ║" + _r,
-        _g + "╚══════════════════════════════════════════════════════════════╝" + _r,
+        _bg + "       ____ _       __               " + _r,
+        _bg + "      / ___(_)___  / /_____ _____ _  " + _r,
+        _bg + "     / /  / / __ \\/ __/ __  / __  /  " + _r,
+        _bg + "    / /__/ / / / / /_/ /_/ / /_/ /   " + _r,
+        _bg + "    \\____/_/_/ /_/\\__/\\__,_/\\__,_/    " + _r,
+        _bg + "      ____        _ __               " + _r,
+        _bg + "     / __ )____ _(_) /__  __  _______" + _r,
+        _bg + "    / __  / __  / / / _ \\/ / / / ___/" + _r,
+        _bg + "   / /_/ / /_/ / / /  __/ /_/ (__  ) " + _r,
+        _bg + "  /_____/\\__,_/_/_/\\___/\\__, /____/  " + _r,
+        _bg + "                       /____/        " + _r,
+        _g + "╔════════════════════════════════════════════╗" + _r,
+        _g + "║                INFO BAILEYS                ║" + _r,
+        _g + "╠════════════════════════════════════════════╣" + _r,
+        _g + "║ Baileys  : npm:cintaa-baileys              ║" + _r,
+        _g + "║ Creator  : t.me/XnalzNotDev                ║" + _r,
+        _g + "║ My Lovee : cintaa                          ║" + _r,
+        _g + "║ Version  : 3.5.2                           ║" + _r,
+        _g + "║ Github   : github.com/xnalznotdev/         ║" + _r,
+        _g + "║            Cintaa-Baileys                  ║" + _r,
+        _g + "║ Update   : 29 Desember 2026                ║" + _r,
+        _g + "╠════════════════════════════════════════════╣" + _r,
+        _g + "║ Terimakasih telah menggunakan baileys ini, ║" + _r,
+        _g + "║ support terus untuk bisa mengembangkan     ║" + _r,
+        _g + "║ Baileys ini dengan baik.                   ║" + _r,
+        _g + "╚════════════════════════════════════════════╝" + _r,
         ""
     ].join("\n"));
-    // Fitur tambahan v3.5.0
+    // Fitur v3.5.2: Uptime, Ping, Button Copy, AntiDelete
     const _cintaaStartTime = Date.now();
     sock.getUptime = () => {
         const sec = Math.floor((Date.now() - _cintaaStartTime) / 1000);
@@ -836,7 +843,7 @@ const makeWASocket = (config) => {
                 message: {
                     interactiveMessage: {
                         body: { text },
-                        footer: { text: "cintaa-baileys v3.5.0" },
+                        footer: { text: "cintaa-baileys v3.5.2" },
                         nativeFlowMessage: {
                             buttons: [{
                                     name: "cta_copy",
@@ -851,6 +858,30 @@ const makeWASocket = (config) => {
         return sock.relayMessage(jid, msg.message, { messageId: msg.key.id });
     };
     sock.antiDeleteStore = new Map();
+    // Fitur v3.5.2: Reaksi pesan / stiker
+    sock.sendReaction = async (jid, key, emoji = "👍") => {
+        return sock.sendMessage(jid, {
+            react: { text: emoji, key }
+        });
+    };
+    // Fitur v3.5.2: Pin & Unpin pesan
+    sock.pinMessage = async (jid, key, duration = 86400) => {
+        return sock.sendMessage(jid, {
+            pin: {
+                type: 1,
+                time: duration,
+                key
+            }
+        });
+    };
+    sock.unpinMessage = async (jid, key) => {
+        return sock.sendMessage(jid, {
+            pin: {
+                type: 2,
+                key
+            }
+        });
+    };
     return Object.defineProperties(sock, {
         user: {
             get: () => creds.me,
