@@ -1,5 +1,5 @@
 import type { proto } from 'protococktail';
-import type { MessageContentGenerationOptions, StickerPackOptions } from '../Types/index.js';
+import type { MessageContentGenerationOptions, StickerPackOptions } from '../Types';
 /** WA Web: WAWebStickerPackLimits.MAX_STICKERS_PER_PACK */
 export declare const MAX_STICKERS_PER_PACK = 60;
 /** WA Web drops a pack with more emojis than this (WAWebParseStickerPackMessageProto: 3 per sticker) */

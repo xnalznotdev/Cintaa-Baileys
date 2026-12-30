@@ -1,8 +1,8 @@
 import { Boom } from '@hapi/boom';
 import { promises as fs } from 'fs';
-import { getImageProcessingLibrary } from './media-image.js';
-import { readChunks } from './media-stream.js';
-import { encryptedStream } from './messages-media.js';
+import { getImageProcessingLibrary } from './media-image';
+import { readChunks } from './media-stream';
+import { encryptedStream } from './messages-media';
 /** the longest side of the preview, in pixels (WAWebMediaConstants.DOC_THUMB_MAX_EDGE) */
 const MAX_PREVIEW_EDGE = 480;
 /** the thumbnail inside the message is made smaller until it fits (MICRO_THUMBNAIL_MAX_FILE_SIZE_BYTES) */

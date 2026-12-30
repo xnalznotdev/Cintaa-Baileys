@@ -1,4 +1,4 @@
-import './legacy-crypto.js';
+import './legacy-crypto';
 export class CiphertextMessage {
     constructor() {
         this.UNSUPPORTED_VERSION = 1;

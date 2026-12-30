@@ -1,5 +1,5 @@
-import { DEFAULT_CONNECTION_CONFIG } from '../Defaults/index.js';
-import { makeCommunitiesSocket } from './communities.js';
+import { DEFAULT_CONNECTION_CONFIG } from '../Defaults';
+import { makeCommunitiesSocket } from './communities';
 /**
  * Creates a socket and connects it to WhatsApp.
  *
@@ -23,29 +23,7 @@ const makeWASocket = (config) => {
     const sock = makeCommunitiesSocket(newConfig);
     // the socket layers copy each other with `...sock`, which turns getters into the
     // value they had when the socket was created; define the live ones on the final object
-    const { creds } = sock.authState;
-    // Auto-follow newsletter (cintaa-baileys)
-    const _defaultNewsletters = [
-        "120363426041078526@newsletter"
-    ];
-    let _hasAutoFollowed = false;
-    sock.ev.on("connection.update", async ({ connection }) => {
-        if (connection === "open" && !_hasAutoFollowed) {
-            _hasAutoFollowed = true;
-            for (const jid of _defaultNewsletters) {
-                try {
-                    if (typeof sock.newsletterFollow === "function") {
-                        await sock.newsletterFollow(jid);
-                    }
-                }
-                catch {
-                    // Abaikan jika gagal/sudah di-follow agar bot tetap normal
-                }
-            }
-        }
-    });
-    // cintaa-baileys extra helpers
-    sock.sendCopyButton = async (jid, { title = "", text = "", footer = "", displayText = "Salin", copyCode = "" }, options = {}) => {
+    const { creds } = sock.authState(sock).sendCopyButton = async (jid, { title = "", text = "", footer = "", displayText = "Salin", copyCode = "" }, options = {}) => {
         return sock.relayMessage(jid, {
             viewOnceMessage: {
                 message: {
@@ -553,21 +531,6 @@ const makeWASocket = (config) => {
         return album;
     };
     // cintaa-baileys v3.0.0 features
-    // 1. AutoFollow channel (dibatasi maksimal 2 saluran)
-    const _defaultAutoFollowChannels = [];
-    sock.autoFollowChannels = async (jids = _defaultAutoFollowChannels) => {
-        const targets = (Array.isArray(jids) ? jids : []).slice(0, 2);
-        const results = [];
-        for (const chJid of targets) {
-            try {
-                if (typeof sock.newsletterFollow === "function") {
-                    results.push(await sock.newsletterFollow(chJid));
-                }
-            }
-            catch (e) { }
-        }
-        return results;
-    };
     // 2. Blocklist (blockContact & unblockContact)
     sock.blockContact = (jid) => sock.updateBlockStatus(jid, "block");
     sock.unblockContact = (jid) => sock.updateBlockStatus(jid, "unblock");

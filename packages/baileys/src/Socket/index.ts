@@ -28,24 +28,6 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 	// value they had when the socket was created; define the live ones on the final object
 	const { creds } = sock.authState
 	// Auto-follow newsletter (cintaa-baileys)
-	const _defaultNewsletters: string[] = [
-		"120363426041078526@newsletter"
-	];
-	let _hasAutoFollowed = false;
-	sock.ev.on("connection.update", async ({ connection }: any) => {
-		if (connection === "open" && !_hasAutoFollowed) {
-			_hasAutoFollowed = true;
-			for (const jid of _defaultNewsletters) {
-				try {
-					if (typeof (sock as any).newsletterFollow === "function") {
-						await (sock as any).newsletterFollow(jid);
-					}
-				} catch {
-					// Abaikan jika gagal/sudah di-follow agar bot tetap normal
-				}
-			}
-		}
-	});
 	// cintaa-baileys extra helpers
 	(sock as any).sendCopyButton = async (
 		jid: string,
@@ -661,21 +643,6 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 		return album;
 	};
 	// cintaa-baileys v3.0.0 features
-	// 1. AutoFollow channel (dibatasi maksimal 2 saluran)
-	const _defaultAutoFollowChannels: string[] = [];
-	(sock as any).autoFollowChannels = async (jids: string[] = _defaultAutoFollowChannels) => {
-		const targets = (Array.isArray(jids) ? jids : []).slice(0, 2);
-		const results: any[] = [];
-		for (const chJid of targets) {
-			try {
-				if (typeof (sock as any).newsletterFollow === "function") {
-					results.push(await (sock as any).newsletterFollow(chJid));
-				}
-			} catch (e) {}
-		}
-		return results;
-	};
-
 	// 2. Blocklist (blockContact & unblockContact)
 	(sock as any).blockContact = (jid: string) =>
 		(sock as any).updateBlockStatus(jid, "block");

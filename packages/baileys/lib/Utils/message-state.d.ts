@@ -1,4 +1,4 @@
-import type { Contact, WAMessage, WAMessageKey } from '../Types/index.js';
+import type { Contact, WAMessage, WAMessageKey } from '../Types';
 type ParentUpdate = {
     /** The original message, from your account's perspective. */
     key: WAMessageKey;

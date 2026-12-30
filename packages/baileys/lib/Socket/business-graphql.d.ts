@@ -1,7 +1,7 @@
 import type { EventEmitter } from 'node:events';
-import type { SocketConfig } from '../Types/index.js';
-import type { ILogger } from '../Utils/logger.js';
-import { type BinaryNode } from '../WABinary/index.js';
+import type { SocketConfig } from '../Types';
+import type { ILogger } from '../Utils/logger';
+import { type BinaryNode } from '../WABinary';
 /** WAWebGraphQLConstants.generateFacebookGraphqlEndpoint */
 export declare const FACEBOOK_GRAPHQL_ENDPOINT = "https://graph.facebook.com/graphql";
 /** WAWebGraphQLConstants.whatsappGraphqlEndpointCatalog */

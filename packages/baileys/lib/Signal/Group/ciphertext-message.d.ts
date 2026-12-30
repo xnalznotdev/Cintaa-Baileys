@@ -1,4 +1,4 @@
-import './legacy-crypto.js';
+import './legacy-crypto';
 export declare class CiphertextMessage {
     readonly UNSUPPORTED_VERSION: number;
     readonly CURRENT_VERSION: number;

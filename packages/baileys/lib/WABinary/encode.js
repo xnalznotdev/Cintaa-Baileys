@@ -1,5 +1,5 @@
-import * as constants from './constants.js';
-import { jidDecode } from './jid-utils.js';
+import * as constants from './constants';
+import { jidDecode } from './jid-utils';
 const AD_JID_SERVERS = new Set(['s.whatsapp.net', 'lid', 'hosted', 'hosted.lid']);
 // canonical integer in 0..255 (no sign, whitespace or leading zeros)
 const AD_DEVICE_REGEX = /^(?:0|[1-9]\d{0,2})$/;

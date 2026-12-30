@@ -1,7 +1,7 @@
 import type { proto } from 'protococktail';
-import type { BusinessAgent } from './BusinessAgent.js';
-import type { Contact } from './Contact.js';
-import type { MinimalMessage } from './Message.js';
+import type { BusinessAgent } from './BusinessAgent';
+import type { Contact } from './Contact';
+import type { MinimalMessage } from './Message';
 /** A Curve25519 key pair. */
 export type KeyPair = {
     /** The public key. */

@@ -1,6 +1,6 @@
 import { proto } from 'protococktail';
-import { CiphertextMessage } from './ciphertext-message.js';
-import { calculateSignature, verifySignature } from './legacy-crypto.js';
+import { CiphertextMessage } from './ciphertext-message';
+import { calculateSignature, verifySignature } from './legacy-crypto';
 export class SenderKeyMessage extends CiphertextMessage {
     constructor(keyId, iteration, ciphertext, signatureKey, serialized) {
         super();

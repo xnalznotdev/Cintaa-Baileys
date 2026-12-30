@@ -1,7 +1,7 @@
 import { hkdfSync, randomBytes } from 'crypto';
 import { proto } from 'protococktail';
-import { isJidBot, isJidMetaAI, isPnUser, jidDecode, jidNormalizedUser, META_AI_BOT_JID } from '../WABinary/index.js';
-import { getContentType, normalizeMessageContent } from './messages.js';
+import { isJidBot, isJidMetaAI, isPnUser, jidDecode, jidNormalizedUser, META_AI_BOT_JID } from '../WABinary';
+import { getContentType, normalizeMessageContent } from './messages';
 export { META_AI_BOT_JID };
 export const META_AI_PERSONA_ID = '867051314767696$760019659443059';
 const META_AI_BOT_USER = jidDecode(META_AI_BOT_JID).user;

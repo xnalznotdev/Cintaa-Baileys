@@ -1,6 +1,6 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { getBinaryNodeChild, isJidGroup } from '../WABinary/index.js';
+import { getBinaryNodeChild, isJidGroup } from '../WABinary';
 /**
  * Most targets WA accepts in one status `<mentioned_users>` list
  * (WASmaxStatusPublishPostBroadcastStatusRPC, `REPEATED_CHILD(..., 1, 5)`)

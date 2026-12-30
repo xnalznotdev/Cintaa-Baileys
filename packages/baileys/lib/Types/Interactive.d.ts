@@ -1,6 +1,6 @@
 import type { proto } from 'protococktail';
-import type { WALocationMessage, WAMediaUpload } from './Message.js';
-import type { PaymentButton } from './Payment.js';
+import type { WALocationMessage, WAMediaUpload } from './Message';
+import type { PaymentButton } from './Payment';
 /**
  * Header of an interactive message or carousel card.
  * Set at most one of `image`, `video`, `document` or `location`.

@@ -1,6 +1,6 @@
 import type NodeCache from '@cacheable/node-cache';
-import { type BinaryNode } from '../WABinary/index.js';
-import type { ILogger } from './logger.js';
+import { type BinaryNode } from '../WABinary';
+import type { ILogger } from './logger';
 /** What was done about a changed security code. `action` tells which case it was. */
 export type IdentityChangeResult = {
     action: 'no_identity_node';

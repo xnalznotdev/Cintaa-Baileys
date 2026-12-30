@@ -1,19 +1,19 @@
 import type NodeCache from '@cacheable/node-cache';
 import type { proto } from 'protococktail';
-import type { makeGroupSenderKeys } from '../../Socket/group-sender-keys.js';
-import type { ILogger } from '../../Utils/logger.js';
-import type { KeyedMutex, Mutex } from '../../Utils/make-mutex.js';
-import type { MessageRetryManager } from '../../Utils/message-retry-manager.js';
-import type { MessageSecretStore } from '../../Utils/message-secret-store.js';
-import type { BinaryNode, FullJid, JidWithDevice } from '../../WABinary/index.js';
-import type { BinaryInfo } from '../../WAM/BinaryInfo.js';
-import type { USyncQuery, USyncQueryResult } from '../../WAUSync/index.js';
-import type { LIDMapping } from '../Auth.js';
-import type { WAPatchCreate, WAPatchName } from '../Chat.js';
-import type { MessageUpsertType, WAMessage } from '../Message.js';
-import type { SignalRepositoryWithLIDStore } from '../Signal.js';
-import type { CacheStore, PossiblyExtendedCacheStore } from '../Socket.js';
-import type { UsernameUpdate } from '../Username.js';
+import type { makeGroupSenderKeys } from '../../Socket/group-sender-keys';
+import type { ILogger } from '../../Utils/logger';
+import type { KeyedMutex, Mutex } from '../../Utils/make-mutex';
+import type { MessageRetryManager } from '../../Utils/message-retry-manager';
+import type { MessageSecretStore } from '../../Utils/message-secret-store';
+import type { BinaryNode, FullJid, JidWithDevice } from '../../WABinary';
+import type { BinaryInfo } from '../../WAM/BinaryInfo';
+import type { USyncQuery, USyncQueryResult } from '../../WAUSync';
+import type { LIDMapping } from '../Auth';
+import type { WAPatchCreate, WAPatchName } from '../Chat';
+import type { MessageUpsertType, WAMessage } from '../Message';
+import type { SignalRepositoryWithLIDStore } from '../Signal';
+import type { CacheStore, PossiblyExtendedCacheStore } from '../Socket';
+import type { UsernameUpdate } from '../Username';
 /** Settings WhatsApp's server sends that change how Baileys behaves. */
 export type ServerProps = {
     /** Send a privacy token with messages in one-to-one chats. */

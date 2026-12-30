@@ -1,4 +1,4 @@
-import type { KeyPair } from '../Types/index.js';
+import type { KeyPair } from '../Types';
 export { md5, hkdf } from 'baileys-core';
 /**
  * Puts the version byte in front of a public key, which Signal needs.

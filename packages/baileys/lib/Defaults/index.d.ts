@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import type { SocketConfig } from '../Types/index.js';
+import type { SocketConfig } from '../Types';
 /** The status codes that mean you were logged out or blocked. */
 export declare const UNAUTHORIZED_CODES: number[];
 /** The website the connection says it comes from. */

@@ -1,10 +1,10 @@
 import EventEmitter from 'events';
 import { proto } from 'protococktail';
-import { STATUS_EXPIRY_SECONDS } from '../Defaults/index.js';
-import { WAMessageStatus } from '../Types/index.js';
-import { getKeyAuthor, toNumber, trimUndefined, unixTimestampSeconds } from './generics.js';
-import { updateMessageWithEventResponse, updateMessageWithPollUpdate, updateMessageWithReaction, updateMessageWithReceipt } from './messages.js';
-import { isRealMessage, shouldIncrementChatUnread } from './process-message.js';
+import { STATUS_EXPIRY_SECONDS } from '../Defaults';
+import { WAMessageStatus } from '../Types';
+import { getKeyAuthor, toNumber, trimUndefined, unixTimestampSeconds } from './generics';
+import { updateMessageWithEventResponse, updateMessageWithPollUpdate, updateMessageWithReaction, updateMessageWithReceipt } from './messages';
+import { isRealMessage, shouldIncrementChatUnread } from './process-message';
 const BUFFERABLE_EVENT = [
     'messaging-history.set',
     'chats.upsert',

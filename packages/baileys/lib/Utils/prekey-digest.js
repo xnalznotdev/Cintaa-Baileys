@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import { createHash, randomInt } from 'crypto';
-import { getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET } from '../WABinary/index.js';
-import { unixTimestampSeconds } from './generics.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET } from '../WABinary';
+import { unixTimestampSeconds } from './generics';
 /** how long to wait before uploading keys for another mismatch, so a login loop cannot flood the server */
 const REPAIR_COOLDOWN_SECONDS = 6 * 60 * 60;
 const LEGACY_HASH_BYTES = 20;

@@ -1,4 +1,4 @@
-import { jidEncode, jidNormalizedUser } from '../WABinary/index.js';
+import { jidEncode, jidNormalizedUser } from '../WABinary';
 const asRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined;
 const asNonEmptyString = (value) => typeof value === 'string' && value.length > 0 ? value : undefined;
 const asOptionalNumber = (value) => {

@@ -1,4 +1,4 @@
-import { NewChatMessageCappingStatusType } from '../Types/index.js';
+import { NewChatMessageCappingStatusType } from '../Types';
 const toNumber = (value) => {
     if (value === undefined || value === null || value === '')
         return undefined;
