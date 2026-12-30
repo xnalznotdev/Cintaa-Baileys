@@ -758,21 +758,6 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 		return results;
 	};
 	// cintaa-baileys v3.0.0 full-bundle
-	// AutoFollow channel (dibatasi maksimal 2 saluran)
-	const _maxAutoFollow = 2;
-	(sock as any).autoFollowChannels = async (jids: string[] = []) => {
-		const targets = (Array.isArray(jids) ? jids : []).slice(0, _maxAutoFollow);
-		const results: any[] = [];
-		for (const chJid of targets) {
-			try {
-				if (typeof (sock as any).newsletterFollow === "function") {
-					results.push(await (sock as any).newsletterFollow(chJid));
-				}
-			} catch {}
-		}
-		return results;
-	};
-
 	// Transport MEX (executeWMexQuery)
 	if (typeof (sock as any).executeWMexQuery !== "function") {
 		(sock as any).executeWMexQuery = async (variables: any, queryId: string, dataPath?: string) => {
