@@ -1,11 +1,11 @@
 import { Boom } from '@hapi/boom';
 import { promises as fs } from 'node:fs';
-import { QueryIds } from '../Types';
-import { getRawMediaUploadData } from '../Utils';
-import { parseCartGraphQL, parseCatalogGraphQL, parseCollectionGraphQL, parseCollectionsGraphQL, parseOrderDetailsGraphQL, parseOrderDetailsNode, parseProductGraphQL, toProductGraphQLInput, uploadingNecessaryImagesOfProduct } from '../Utils/business';
-import { isLidUser, isPnUser, jidDecode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary';
-import { makeBusinessGraphQLClient } from './business-graphql';
-import { makeMessagesRecvSocket } from './messages-recv';
+import { QueryIds } from '../Types/index.js';
+import { getRawMediaUploadData } from '../Utils/index.js';
+import { parseCartGraphQL, parseCatalogGraphQL, parseCollectionGraphQL, parseCollectionsGraphQL, parseOrderDetailsGraphQL, parseOrderDetailsNode, parseProductGraphQL, toProductGraphQLInput, uploadingNecessaryImagesOfProduct } from '../Utils/business.js';
+import { isLidUser, isPnUser, jidDecode, jidNormalizedUser, S_WHATSAPP_NET } from '../WABinary/index.js';
+import { makeBusinessGraphQLClient } from './business-graphql.js';
+import { makeMessagesRecvSocket } from './messages-recv.js';
 /** WAWebQueryProductCollections treats code 2498052 as a catalog with no collections */
 const CATALOG_NOT_FOUND_CODE = 2498052;
 export const makeBusinessSocket = (config) => {

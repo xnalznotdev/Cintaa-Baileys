@@ -1,5 +1,5 @@
-import type { LIDMappingStore } from '../Signal/lid-mapping';
-import type { AssignmentEventMap, BaileysEventEmitter, BusinessAgent, BusinessAgentUpdate, ChatAssignmentUpdate, ChatMutation, Contact, LTHashState } from '../Types';
+import type { LIDMappingStore } from '../Signal/lid-mapping.js';
+import type { AssignmentEventMap, BaileysEventEmitter, BusinessAgent, BusinessAgentUpdate, ChatAssignmentUpdate, ChatMutation, Contact, LTHashState } from '../Types/index.js';
 type Directory = NonNullable<LTHashState['chatAssignments']>;
 type StoredAgent = Directory['agents'][number];
 type Mapping = Pick<LIDMappingStore, 'getLIDForPN' | 'getPNForLID'>;

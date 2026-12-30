@@ -1,9 +1,9 @@
 import { proto } from 'protococktail';
-import { areJidsSameUser, isHostedLidUser, isHostedPnUser, isJidGroup, isJidMetaAI, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary';
-import { isBotJid } from './bot-message';
-import { toNumber } from './generics';
-import { messageSecretCrypto } from './message-secret-crypto';
-import { normalizeMessageContent } from './messages';
+import { areJidsSameUser, isHostedLidUser, isHostedPnUser, isJidGroup, isJidMetaAI, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
+import { isBotJid } from './bot-message.js';
+import { toNumber } from './generics.js';
+import { messageSecretCrypto } from './message-secret-crypto.js';
+import { normalizeMessageContent } from './messages.js';
 /** `SecretEncryptedMessage.SecretEncType` (WAWebProtobufsE2E); 4 and 5 are newer than the bundled proto */
 export const SECRET_ENC_TYPE = {
     EVENT_EDIT: 1,

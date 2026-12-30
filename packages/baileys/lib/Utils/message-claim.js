@@ -1,6 +1,6 @@
-import { WAMessageStubType } from '../Types';
-import { getKeyAuthor } from './generics';
-import { makeLockManager } from './lock-manager';
+import { WAMessageStubType } from '../Types/index.js';
+import { getKeyAuthor } from './generics.js';
+import { makeLockManager } from './lock-manager.js';
 /**
  * Module-level lock used to atomically serialize the idempotency
  * read-modify-write across concurrent duplicate stanzas. Keyed by the

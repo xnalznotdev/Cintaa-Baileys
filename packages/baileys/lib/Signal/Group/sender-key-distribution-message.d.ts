@@ -1,5 +1,5 @@
-import './legacy-crypto';
-import { CiphertextMessage } from './ciphertext-message';
+import './legacy-crypto.js';
+import { CiphertextMessage } from './ciphertext-message.js';
 export declare class SenderKeyDistributionMessage extends CiphertextMessage {
     private readonly id;
     private readonly iteration;

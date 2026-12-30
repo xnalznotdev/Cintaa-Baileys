@@ -1,6 +1,6 @@
-import type { AuthenticationCreds, SignalKeyStore } from '../Types';
-import { type BinaryNode } from '../WABinary';
-import type { ILogger } from './logger';
+import type { AuthenticationCreds, SignalKeyStore } from '../Types/index.js';
+import { type BinaryNode } from '../WABinary/index.js';
+import type { ILogger } from './logger.js';
 type PreKeyDigestDeps = {
     creds: AuthenticationCreds;
     keys: Pick<SignalKeyStore, 'get'>;

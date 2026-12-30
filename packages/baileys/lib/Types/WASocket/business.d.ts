@@ -1,10 +1,10 @@
-import type { BinaryNode } from '../../WABinary/types';
-import type { BusinessAgent } from '../BusinessAgent';
-import type { ChatNoteInput, QuickReplyAction, UpdateBussinesProfileProps } from '../Bussines';
-import type { WABusinessProfile } from '../index';
-import type { LabelActionBody } from '../Label';
-import type { WAMediaUpload } from '../Message';
-import type { CatalogCollection, CollectionMove, CollectionResult, CollectionUpdate, GetCatalogOptions, OrderDetails, Product, ProductCreate, ProductUpdate, RefreshedCart } from '../Product';
+import type { BinaryNode } from '../../WABinary/types.js';
+import type { BusinessAgent } from '../BusinessAgent.js';
+import type { ChatNoteInput, QuickReplyAction, UpdateBussinesProfileProps } from '../Bussines.js';
+import type { WABusinessProfile } from '../index.js';
+import type { LabelActionBody } from '../Label.js';
+import type { WAMediaUpload } from '../Message.js';
+import type { CatalogCollection, CollectionMove, CollectionResult, CollectionUpdate, GetCatalogOptions, OrderDetails, Product, ProductCreate, ProductUpdate, RefreshedCart } from '../Product.js';
 /**
  * WhatsApp Business: profile, catalog, orders, labels, quick replies and chat assignments. Changing any of
  * them needs a WhatsApp Business account.

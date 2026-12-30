@@ -1,7 +1,7 @@
-import type { LIDMappingStore } from '../Signal/lid-mapping';
-import type { SignalDataTypeMap, SignalKeyStoreWithRecordTransaction, SignalKeyStoreWithTransaction } from '../Types';
-import type { BinaryNode } from '../WABinary';
-import type { ILogger } from './logger';
+import type { LIDMappingStore } from '../Signal/lid-mapping.js';
+import type { SignalDataTypeMap, SignalKeyStoreWithRecordTransaction, SignalKeyStoreWithTransaction } from '../Types/index.js';
+import type { BinaryNode } from '../WABinary/index.js';
+import type { ILogger } from './logger.js';
 /**
  * Mirrors WA Web's `Wid.isRegularUser()` (user ∧ ¬PSA ∧ ¬Bot ∧ ¬AiHub).
  * Works for both pre- and post-normalized JIDs (`@c.us` vs `@s.whatsapp.net`).

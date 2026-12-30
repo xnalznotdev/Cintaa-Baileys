@@ -1,6 +1,6 @@
 import { proto } from 'protococktail';
-import type { AuthenticationCreds, SignalCreds, SocketConfig } from '../Types';
-import { type BinaryNode } from '../WABinary';
+import type { AuthenticationCreds, SignalCreds, SocketConfig } from '../Types/index.js';
+import { type BinaryNode } from '../WABinary/index.js';
 /**
  * Builds what is sent to log in with a linked phone.
  *

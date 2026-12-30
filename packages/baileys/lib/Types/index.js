@@ -1,11 +1,11 @@
-export * from './Chat';
-export * from './AccountNotice';
-export * from './State';
-export * from './Message';
-export * from './Mex';
-export * from './Label';
-export * from './LabelAssociation';
-export * from './Username';
+export * from './Chat.js';
+export * from './AccountNotice.js';
+export * from './State.js';
+export * from './Message.js';
+export * from './Mex.js';
+export * from './Label.js';
+export * from './LabelAssociation.js';
+export * from './Username.js';
 /**
  * Status codes Baileys puts on the `Boom` error in `lastDisconnect` when the connection closes.
  *

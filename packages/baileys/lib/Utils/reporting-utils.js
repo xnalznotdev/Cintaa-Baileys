@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 import { proto } from 'protococktail';
-import { hkdf } from './crypto';
+import { hkdf } from './crypto.js';
 const reportingFields = [
     { f: 1 },
     {

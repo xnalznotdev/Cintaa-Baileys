@@ -1,7 +1,7 @@
 import type Long from 'long';
 import { proto } from 'protococktail';
-import type { AssignmentEventMap, BaileysEventEmitter, BaileysEventMap, ConnectionState, CoreEventMap, HttpRequestOptions, WACallUpdateType, WAMessageKey, WAVersion } from '../Types';
-import { type BinaryNode } from '../WABinary';
+import type { AssignmentEventMap, BaileysEventEmitter, BaileysEventMap, ConnectionState, CoreEventMap, HttpRequestOptions, WACallUpdateType, WAMessageKey, WAVersion } from '../Types/index.js';
+import { type BinaryNode } from '../WABinary/index.js';
 /**
  * Saves binary data in JSON and reads it back. Pass `replacer` to `JSON.stringify()` and `reviver` to
  * `JSON.parse()` when you store credentials or keys as JSON.

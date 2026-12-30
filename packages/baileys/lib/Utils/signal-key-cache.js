@@ -1,4 +1,4 @@
-import { startExpiring, stopExpiring, TtlCache } from './ttl-cache';
+import { startExpiring, stopExpiring, TtlCache } from './ttl-cache.js';
 const PRE_KEY = 'pre-key.';
 const PAGE_SIZE = 64;
 const PAIR_BYTES = 64;

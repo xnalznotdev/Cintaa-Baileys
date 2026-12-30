@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { isLidUser, isPnUser, jidNormalizedUser } from '../WABinary';
-import { normalizeUserJid } from './user-jid';
+import { isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/index.js';
+import { normalizeUserJid } from './user-jid.js';
 const { AudienceType } = proto.ContextInfo.StatusAudienceMetadata;
 const { StatusDistributionMode } = proto.SyncActionValue.StatusPrivacyAction;
 /**

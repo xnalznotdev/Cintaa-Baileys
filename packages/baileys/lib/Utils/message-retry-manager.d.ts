@@ -1,6 +1,6 @@
 import type { proto } from 'protococktail';
-import type { RecentMessageCacheOptions } from '../Types/Socket';
-import type { ILogger } from './logger';
+import type { RecentMessageCacheOptions } from '../Types/Socket.js';
+import type { ILogger } from './logger.js';
 /**
  * Default number of sent messages kept in memory for retry receipts. Matches
  * whatsmeow's `recentMessagesSize` ring.

@@ -1,7 +1,7 @@
-import { AccountNoticeStage } from '../Types/AccountNotice';
-import { getBinaryNodeChildren, isHostedPnUser, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary';
-import { makeBoundedLRU } from './bounded-lru';
-import { toNumber } from './generics';
+import { AccountNoticeStage } from '../Types/AccountNotice.js';
+import { getBinaryNodeChildren, isHostedPnUser, isLidUser, isPnUser, jidNormalizedUser } from '../WABinary/index.js';
+import { makeBoundedLRU } from './bounded-lru.js';
+import { toNumber } from './generics.js';
 /** a whole number from an attribute, or `undefined` when it is missing or malformed; zero is a value */
 const readInt = (value) => {
     const parsed = value ? Number(value) : NaN;

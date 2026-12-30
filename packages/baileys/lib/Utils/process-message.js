@@ -1,18 +1,18 @@
 import { Boom } from '@hapi/boom';
 import { setTimeout as wait } from 'node:timers/promises';
 import { proto } from 'protococktail';
-import { WAMessageStubType } from '../Types';
-import { getContentType, getPollCreationMessage, getStickerReaction, normalizeMessageContent } from '../Utils/messages';
-import { areJidsSameUser, isHostedLidUser, isHostedPnUser, isJidBroadcast, isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary';
-import { newestAppStateSyncKeyId, storeAppStateSyncKey } from './app-state';
-import { getChatThemeChange } from './chat-theme';
-import { toNumber } from './generics';
-import { downloadAndProcessHistorySyncNotification } from './history';
-import { publishHistoryMemberLabels, publishMemberLabel, rememberMemberLabel } from './member-label';
-import { decryptMessageAddon, getMessageAddonKind, makeAddonParentLookup, SECRET_ENC_TYPE } from './message-addon';
-import { claimInboundMessage } from './message-claim';
-import { messageSecretCrypto } from './message-secret-crypto';
-import { buildMergedTcTokenIndexWrite, resolveTcTokenJid } from './tc-token-utils';
+import { WAMessageStubType } from '../Types/index.js';
+import { getContentType, getPollCreationMessage, getStickerReaction, normalizeMessageContent } from '../Utils/messages.js';
+import { areJidsSameUser, isHostedLidUser, isHostedPnUser, isJidBroadcast, isJidGroup, isJidNewsletter, isJidStatusBroadcast, isLidUser, isPnUser, jidDecode, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
+import { newestAppStateSyncKeyId, storeAppStateSyncKey } from './app-state.js';
+import { getChatThemeChange } from './chat-theme.js';
+import { toNumber } from './generics.js';
+import { downloadAndProcessHistorySyncNotification } from './history.js';
+import { publishHistoryMemberLabels, publishMemberLabel, rememberMemberLabel } from './member-label.js';
+import { decryptMessageAddon, getMessageAddonKind, makeAddonParentLookup, SECRET_ENC_TYPE } from './message-addon.js';
+import { claimInboundMessage } from './message-claim.js';
+import { messageSecretCrypto } from './message-secret-crypto.js';
+import { buildMergedTcTokenIndexWrite, resolveTcTokenJid } from './tc-token-utils.js';
 /**
  * The revoked message's key from our side. The revoke carries it from the
  * revoker's side: an admin revoke names the original sender as participant,

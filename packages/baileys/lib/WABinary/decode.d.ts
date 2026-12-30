@@ -1,4 +1,4 @@
-import type { BinaryNode, BinaryNodeCodingOptions } from './types';
+import type { BinaryNode, BinaryNodeCodingOptions } from './types.js';
 /**
  * Removes the first byte of a frame, and decompresses the rest if that byte says so.
  *

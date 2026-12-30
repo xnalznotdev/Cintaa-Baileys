@@ -1,4 +1,4 @@
-import type { PaymentButton, PixCodeOptions } from '../Types';
+import type { PaymentButton, PixCodeOptions } from '../Types/index.js';
 type NativeFlowParams = {
     name: string;
     params: Record<string, unknown>;

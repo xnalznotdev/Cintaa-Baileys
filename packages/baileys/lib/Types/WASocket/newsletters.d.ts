@@ -1,6 +1,6 @@
-import type { BinaryNode } from '../../WABinary/types';
-import type { WAMediaUpload } from '../Message';
-import type { NewsletterMetadata, NewsletterUpdate } from '../Mex';
+import type { BinaryNode } from '../../WABinary/types.js';
+import type { WAMediaUpload } from '../Message.js';
+import type { NewsletterMetadata, NewsletterUpdate } from '../Mex.js';
 /**
  * Creating, following and managing channels. WhatsApp's protocol calls them newsletters, and their JIDs
  * end in `@newsletter`. Post to one with `sendMessage()`.

@@ -1,13 +1,13 @@
 import { Boom } from '@hapi/boom';
 import { proto } from 'protococktail';
-import { QueryIds, WAMessageAddressingMode, WAMessageStubType, XWAPaths } from '../Types';
-import { generateMessageID, generateMessageIDV2, unixTimestampSeconds } from '../Utils';
-import { isCommunityGroupJid } from '../Utils/community';
-import { normalizeUserJid } from '../Utils/user-jid';
-import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, isLidUser, isPnUser, jidEncode, jidNormalizedUser } from '../WABinary';
-import { makeBusinessSocket } from './business';
-import { extractGroupMetadata } from './groups';
-import { executeWMexQuery } from './mex';
+import { QueryIds, WAMessageAddressingMode, WAMessageStubType, XWAPaths } from '../Types/index.js';
+import { generateMessageID, generateMessageIDV2, unixTimestampSeconds } from '../Utils/index.js';
+import { isCommunityGroupJid } from '../Utils/community.js';
+import { normalizeUserJid } from '../Utils/user-jid.js';
+import { getBinaryNodeChild, getBinaryNodeChildren, getBinaryNodeChildString, isLidUser, isPnUser, jidEncode, jidNormalizedUser } from '../WABinary/index.js';
+import { makeBusinessSocket } from './business.js';
+import { extractGroupMetadata } from './groups.js';
+import { executeWMexQuery } from './mex.js';
 const malformedCommunityReply = () => new Boom('Invalid community response', { statusCode: 502 });
 const checkGroups = (...ids) => {
     if (!ids.every(isCommunityGroupJid))

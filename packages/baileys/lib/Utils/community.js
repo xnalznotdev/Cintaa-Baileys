@@ -1,5 +1,5 @@
-import { isJidGroup } from '../WABinary';
-import { normalizeUserJid } from './user-jid';
+import { isJidGroup } from '../WABinary/index.js';
+import { normalizeUserJid } from './user-jid.js';
 export const isCommunityGroupJid = (id) => typeof id === 'string' && !!isJidGroup(id) && /^\d+(?:-\d+)?@g\.us$/.test(id);
 // WAWebMexCommunityOwnerUpdateNotificationHandler accepts either user.jid or the older user_jid.
 export const communityOwnerUpdate = (data) => {

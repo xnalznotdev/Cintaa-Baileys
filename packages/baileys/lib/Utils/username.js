@@ -1,4 +1,4 @@
-import { isLidUser } from '../WABinary';
+import { isLidUser } from '../WABinary/index.js';
 // Rules from WAWebUsernameValidationUtils.validateUsernameLocally. The length bounds are the
 // defaults of the username_min_length and username_max_length AB props (WAWebABPropsConfigs).
 const USERNAME_MIN_LENGTH = 3;

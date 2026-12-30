@@ -1,7 +1,7 @@
 import { proto } from 'protococktail';
-import type { PollAddOptionMessage, WAMessage, WAMessageKey } from '../Types';
-import type { BinaryNode } from '../WABinary';
-import { type MediaDownloadOptions } from './messages-media';
+import type { PollAddOptionMessage, WAMessage, WAMessageKey } from '../Types/index.js';
+import type { BinaryNode } from '../WABinary/index.js';
+import { type MediaDownloadOptions } from './messages-media.js';
 /** The MIME type of the encrypted bundle (WAWebMessageHistoryValidation) */
 export declare const GROUP_HISTORY_MIMETYPE = "application/protobuf";
 /** ABProp group_history_message_count_limit */

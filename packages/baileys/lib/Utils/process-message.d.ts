@@ -1,7 +1,7 @@
 import { proto } from 'protococktail';
-import type { AuthenticationCreds, CacheStore, CoreEventSink, MessageUpsertType, SignalKeyStoreWithTransaction, SignalRepositoryWithLIDStore, SocketConfig, WAMessage, WAMessageKey } from '../Types';
-import type { ILogger } from './logger';
-import type { MessageSecretStore } from './message-secret-store';
+import type { AuthenticationCreds, CacheStore, CoreEventSink, MessageUpsertType, SignalKeyStoreWithTransaction, SignalRepositoryWithLIDStore, SocketConfig, WAMessage, WAMessageKey } from '../Types/index.js';
+import type { ILogger } from './logger.js';
+import type { MessageSecretStore } from './message-secret-store.js';
 type ProcessMessageContext = {
     shouldProcessHistoryMsg: boolean;
     placeholderResendCache?: CacheStore;

@@ -1,6 +1,6 @@
-import { LiveMap } from '../Utils/live-map';
-import { TtlCache } from '../Utils/ttl-cache';
-import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, WAJIDDomains } from '../WABinary';
+import { LiveMap } from '../Utils/live-map.js';
+import { TtlCache } from '../Utils/ttl-cache.js';
+import { isHostedLidUser, isHostedPnUser, isLidUser, isPnUser, jidDecode, jidNormalizedUser, WAJIDDomains } from '../WABinary/index.js';
 const isLid = (jid) => isLidUser(jid) || isHostedLidUser(jid);
 const isPn = (jid) => isPnUser(jid) || isHostedPnUser(jid);
 export class LIDMappingStore {

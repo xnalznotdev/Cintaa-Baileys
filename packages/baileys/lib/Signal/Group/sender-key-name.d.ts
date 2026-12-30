@@ -1,4 +1,4 @@
-import './legacy-crypto';
+import './legacy-crypto.js';
 interface Sender {
     id: string;
     deviceId: number;

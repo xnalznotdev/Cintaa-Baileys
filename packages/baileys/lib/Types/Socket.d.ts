@@ -1,12 +1,12 @@
 import type { Agent } from 'https';
 import type { proto } from 'protococktail';
 import type { URL } from 'url';
-import type { ILogger } from '../Utils/logger';
-import type { AuthenticationState, LIDMapping, SignalAuthState, TransactionCapabilityOptions } from './Auth';
-import type { GroupMetadata } from './GroupMetadata';
-import type { MediaConnInfo, WAMessageKey } from './Message';
-import type { SignalRepositoryWithLIDStore } from './Signal';
-import type { DisconnectInitiator } from './State';
+import type { ILogger } from '../Utils/logger.js';
+import type { AuthenticationState, LIDMapping, SignalAuthState, TransactionCapabilityOptions } from './Auth.js';
+import type { GroupMetadata } from './GroupMetadata.js';
+import type { MediaConnInfo, WAMessageKey } from './Message.js';
+import type { SignalRepositoryWithLIDStore } from './Signal.js';
+import type { DisconnectInitiator } from './State.js';
 /** A version of WhatsApp Web, for example `[2, 3000, 1023223821]`. */
 export type WAVersion = [number, number, number];
 /**

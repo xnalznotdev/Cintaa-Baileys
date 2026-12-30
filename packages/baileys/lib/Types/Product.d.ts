@@ -1,4 +1,4 @@
-import type { WAMediaUpload } from './Message';
+import type { WAMediaUpload } from './Message.js';
 /** WhatsApp's raw catalog answer. `getCatalog()` returns parsed products instead. */
 export type CatalogResult = {
     /** The products, and the cursors of the pages around them. */

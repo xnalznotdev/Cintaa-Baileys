@@ -1,7 +1,7 @@
 import { Boom } from '@hapi/boom';
-import { DEFAULT_ORIGIN } from '../Defaults';
-import { httpFetch } from '../Utils/http-request';
-import { getBinaryNodeChild, jidDecode, S_WHATSAPP_NET } from '../WABinary';
+import { DEFAULT_ORIGIN } from '../Defaults/index.js';
+import { httpFetch } from '../Utils/http-request.js';
+import { getBinaryNodeChild, jidDecode, S_WHATSAPP_NET } from '../WABinary/index.js';
 /** WAWebGraphQLConstants.generateFacebookGraphqlEndpoint */
 export const FACEBOOK_GRAPHQL_ENDPOINT = 'https://graph.facebook.com/graphql';
 /** WAWebGraphQLConstants.whatsappGraphqlEndpointCatalog */

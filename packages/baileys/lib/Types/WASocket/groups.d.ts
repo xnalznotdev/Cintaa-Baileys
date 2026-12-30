@@ -1,7 +1,7 @@
 import type { proto } from 'protococktail';
-import type { BinaryNode } from '../../WABinary/types';
-import type { GroupAdminReport, GroupBatchMetadataResult, GroupCreateOptions, GroupInvitePictureSource, GroupJoinResult, GroupMemberLinkMode, GroupMembershipRequest, GroupMetadata, MemberLabelOptions, ParticipantAction } from '../GroupMetadata';
-import type { WAMessageKey } from '../Message';
+import type { BinaryNode } from '../../WABinary/types.js';
+import type { GroupAdminReport, GroupBatchMetadataResult, GroupCreateOptions, GroupInvitePictureSource, GroupJoinResult, GroupMemberLinkMode, GroupMembershipRequest, GroupMetadata, MemberLabelOptions, ParticipantAction } from '../GroupMetadata.js';
+import type { WAMessageKey } from '../Message.js';
 /** What happened to one person in a group or community request. */
 export type JoinRequestResult = {
     /** `'200'` when it worked, otherwise WhatsApp's error code. */

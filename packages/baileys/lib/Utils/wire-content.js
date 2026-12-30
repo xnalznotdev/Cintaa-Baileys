@@ -1,5 +1,5 @@
-import { getFutureProofMessage, wrapContent } from './future-proof-message';
-import { getContentType } from './messages';
+import { getFutureProofMessage, wrapContent } from './future-proof-message.js';
+import { getContentType } from './messages.js';
 /** normalizeMessageContent unwraps five levels too, and `deviceSentMessage` or an edit can add one each */
 const MAX_DEPTH = 7;
 /** The context info of content without wrappers */

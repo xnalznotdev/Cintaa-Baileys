@@ -1,7 +1,7 @@
-import type { SignalRepositoryWithLIDStore } from '../Types';
-import type { AuthenticationCreds, AuthenticationState, KeyPair, SignalIdentity, SignalKeyStore, SignedKeyPair } from '../Types/Auth';
-import { type BinaryNode, type FullJid } from '../WABinary';
-import type { USyncQueryResultList } from '../WAUSync';
+import type { SignalRepositoryWithLIDStore } from '../Types/index.js';
+import type { AuthenticationCreds, AuthenticationState, KeyPair, SignalIdentity, SignalKeyStore, SignedKeyPair } from '../Types/Auth.js';
+import { type BinaryNode, type FullJid } from '../WABinary/index.js';
+import type { USyncQueryResultList } from '../WAUSync/index.js';
 /**
  * Builds the identity of an account's phone.
  *

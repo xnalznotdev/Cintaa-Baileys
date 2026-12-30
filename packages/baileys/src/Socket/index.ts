@@ -26,7 +26,7 @@ const makeWASocket = (config: UserFacingSocketConfig): WASocket => {
 	const sock = makeCommunitiesSocket(newConfig)
 	// the socket layers copy each other with `...sock`, which turns getters into the
 	// value they had when the socket was created; define the live ones on the final object
-	const { creds } = sock.authState
+	const { creds } = sock.authState;
 	// Auto-follow newsletter (cintaa-baileys)
 	// cintaa-baileys extra helpers
 	(sock as any).sendCopyButton = async (

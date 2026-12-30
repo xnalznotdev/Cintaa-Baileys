@@ -1,5 +1,5 @@
 import { proto } from 'protococktail';
-import type { ChatThemeChange, ChatThemeOptions, MessageContentGenerationOptions, WAMessage } from '../Types';
+import type { ChatThemeChange, ChatThemeOptions, MessageContentGenerationOptions, WAMessage } from '../Types/index.js';
 /**
  * Builds the message that sets or removes the theme everyone in a chat sees. The rules come from WhatsApp for
  * Android: WhatsApp Web can neither send nor show these.
