@@ -62,7 +62,7 @@ export declare const getMessageAddonEnvelope: (message: proto.IMessage | null | 
  * @param message - the content
  * @returns the kind, or `undefined` if it isn't one
  */
-export declare const getMessageAddonKind: (message: proto.IMessage | null | undefined) => "pollAddOption" | "pollVote" | "eventResponse" | "eventEdit" | "encReaction" | "encComment" | "messageEdit" | "pollEdit" | undefined;
+export declare const getMessageAddonKind: (message: proto.IMessage | null | undefined) => "pollAddOption" | "pollVote" | "encReaction" | "encComment" | "eventResponse" | "eventEdit" | "messageEdit" | "pollEdit" | undefined;
 /** A messageSecret as stores hand it back: bytes, base64 text, or a JSON-serialised Buffer. */
 export type StoredMessageSecret = Uint8Array | string | {
     type: 'Buffer';

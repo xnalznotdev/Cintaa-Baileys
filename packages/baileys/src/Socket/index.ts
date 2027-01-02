@@ -1,3 +1,4 @@
+import { sendRichHelper } from "../Utils/rich-messages"
 import { DEFAULT_CONNECTION_CONFIG } from '../Defaults'
 import type { UserFacingSocketConfig, WASocket } from '../Types'
 import { makeCommunitiesSocket } from './communities'
